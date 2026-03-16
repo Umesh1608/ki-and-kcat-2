@@ -1,0 +1,202 @@
+% Compile with: pdflatex mindmap.tex
+% or: lualatex mindmap.tex (recommended for large mindmaps)
+\documentclass[border=15mm]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{tikz}
+\usetikzlibrary{mindmap,backgrounds,positioning}
+
+% Color palette
+\definecolor{brModels}{HTML}{1971C2}
+\definecolor{brData}{HTML}{2F9E44}
+\definecolor{brFeatures}{HTML}{9C36B5}
+\definecolor{brArch}{HTML}{0CA678}
+\definecolor{brGaps}{HTML}{F76707}
+\definecolor{brImprove}{HTML}{E67700}
+\definecolor{brSugar}{HTML}{D6336C}
+\definecolor{coreColor}{HTML}{495057}
+
+\begin{document}
+\begin{tikzpicture}
+
+% Title
+\node[font=\Large\bfseries\sffamily] at (0,24) {ML/DL for Enzyme $K_i$ \& $k_\mathrm{cat}$ Prediction};
+
+\begin{scope}[
+  mindmap,
+  every node/.style={concept, execute at begin node=\hskip0pt},
+  grow cyclic,
+  text=white,
+  concept color=coreColor,
+  level 1/.append style={
+    level distance=10cm, sibling angle=51,
+    font=\scriptsize\bfseries, minimum size=2.0cm, text width=1.8cm,
+  },
+  level 2/.append style={
+    level distance=5.5cm, sibling angle=25,
+    font=\tiny, minimum size=1.0cm, text width=0.9cm,
+  },
+  level 3/.append style={
+    level distance=3.8cm, sibling angle=30,
+    font=\tiny, minimum size=0.8cm, text width=0.7cm,
+  },
+]
+
+\node [font=\normalsize\bfseries, minimum size=3.2cm, text width=2.8cm]
+  {ML/DL for\\$K_i$ \& $k_\mathrm{cat}$\\Prediction}
+  %% ---- Branch 1: Prediction Models ----
+  child [concept color=brModels, grow=77] {
+    node (models) {Prediction\\Models}
+    child [grow=102] {
+      node (early) {Early\\Models}
+      child [grow=127, level distance=3.8cm] { node {DLKcat\\CNN+GNN} }
+      child [grow=93, level distance=3.0cm] { node {TurNuP\\ESM-1b} }
+    }
+    child [grow=77] {
+      node (unikp) {UniKP}
+      child [grow=93] { node {ProtT5\\Fusion} }
+      child [grow=62] { node {$R^2{=}0.68$\\20\% gain} }
+    }
+    child [grow=52] {
+      node (latest) {Latest\\2025}
+      child [grow=68, level distance=3.0cm] { node (catpredM) {CatPred\\Ki Km kcat} }
+      child [grow=36] { node {KcatNet\\Geometric} }
+    }
+  }
+  %% ---- Branch 2: Data Sources ----
+  child [concept color=brData, grow=129] {
+    node (data) {Data\\Sources}
+    child [grow=154] {
+      node {BRENDA}
+      child [grow=170] { node {100k+\\Lit Refs} }
+    }
+    child [grow=129] {
+      node {SABIO\--RK}
+      child [grow=145] { node {Reaction\\Focus} }
+      child [grow=113] { node {Assay\\Conditions} }
+    }
+    child [grow=104] {
+      node (mlds) {ML\\Datasets}
+      child [grow=120, level distance=3.0cm] { node (catpredDB) {CatPred\--DB\\76k entries} }
+      child [grow=88] { node {KinHub\--27k\\Curated} }
+    }
+  }
+  %% ---- Branch 3: Feature Engineering ----
+  child [concept color=brFeatures, grow=180] {
+    node (features) {Feature\\Engineering}
+    child [grow=205] {
+      node (plms) {Protein\\Language\\Models}
+      child [grow=225] { node {ESM\--2\\650M params} }
+      child [grow=190] { node {ProtT5\\UniRef50} }
+    }
+    child [grow=180] {
+      node {Substrate\\Repr.}
+      child [grow=200, level distance=3.0cm] { node {SMILES\\Strings} }
+      child [grow=163] { node {Morgan\\Fingerprints} }
+    }
+    child [grow=155] {
+      node {Structure\\\& Environ.}
+      child [grow=170, level distance=3.0cm] { node (af3d) {AlphaFold\\3D Struct} }
+      child [grow=140] { node {pH \&\\Temper\-ature} }
+    }
+  }
+  %% ---- Branch 4: DL Architectures ----
+  child [concept color=brArch, grow=231] {
+    node (arch) {DL Archi\-tectures}
+    child [grow=256] {
+      node (gnns) {Graph\\Neural\\Networks}
+      child [grow=276] { node (se3) {SE(3)\--\\Equivariant} }
+      child [grow=242] { node {Cross\--\\Attention} }
+    }
+    child [grow=231] {
+      node {Trans\-formers}
+      child [grow=248, level distance=3.0cm] { node {Self\--\\Attention} }
+      child [grow=214] { node {Pre\--trained\\Encoders} }
+    }
+    child [grow=206] {
+      node {Fusion \&\\Boosting}
+      child [grow=224, level distance=3.0cm] { node {Multi\-modal\\Fusion} }
+      child [grow=190] { node {XGBoost\\LightGBM} }
+    }
+  }
+  %% ---- Branch 5: Current Gaps ----
+  child [concept color=brGaps, grow=283] {
+    node (gaps) {Current\\Gaps}
+    child [grow=308] {
+      node {Data\\Issues}
+      child [grow=328] { node (scarcity) {Scarcity\\Tip of\\Iceberg} }
+      child [grow=293] { node {Data\\Leakage} }
+    }
+    child [grow=283] {
+      node (general) {General\-ization}
+      child [grow=300, level distance=3.0cm] { node {Low Seq\\Sim Fail} }
+      child [grow=266] { node {Novel\\Substrates} }
+    }
+    child [grow=258] {
+      node {Inter\-pret\-ability}
+      child [grow=275, level distance=3.0cm] { node {Black\\Box} }
+      child [grow=243] { node {Mechanistic\\Insight} }
+    }
+  }
+  %% ---- Branch 6: Improvement Strategies ----
+  child [concept color=brImprove, grow=334] {
+    node (improve) {Improve\-ment\\Strategies}
+    child [grow=359] {
+      node (transfer) {Transfer\\Learning}
+      child [grow=16] { node {Domain\\Adaptation} }
+      child [grow=342] { node {Few\--Shot\\Methods} }
+    }
+    child [grow=334] {
+      node {Uncertainty\\Quantif.}
+      child [grow=352, level distance=3.0cm] { node {Bayesian\\Deep\\Learning} }
+      child [grow=317] { node {Calibra\-tion\\Metrics} }
+    }
+    child [grow=309] {
+      node {Data \&\\Evaluation}
+      child [grow=326, level distance=3.0cm] { node {Data\\Augment.} }
+      child [grow=294] { node {Similarity\\Splits} }
+    }
+  }
+  %% ---- Branch 7: Sugar Chemistry Domain ----
+  child [concept color=brSugar, grow=26] {
+    node (sugar) {Sugar\\Chemistry\\Domain}
+    child [grow=51] {
+      node (cazymes) {CAZy\\Enzymes}
+      child [grow=70] { node {Glycoside\\Hydrolases} }
+      child [grow=36] { node {Glycosyl\-transferases} }
+    }
+    child [grow=26] {
+      node {Carbo\-hydrate\\Substrates}
+      child [grow=44, level distance=3.0cm] { node {Ring\\Complexity} }
+      child [grow=10] { node {Glycosidic\\Bonds} }
+    }
+    child [grow=1] {
+      node {Appli\-cations}
+      child [grow=18, level distance=3.0cm] { node {Biofuel\\Enzymes} }
+      child [grow=346] { node {Drug\\Glycosyl\-ation} }
+    }
+  }
+;
+\end{scope}
+
+%% ---- Cross-branch connections ----
+\begin{pgfonlayer}{background}
+  % UniKP uses Protein Language Models
+  \draw [dashed, brModels!60, line width=0.7pt, shorten >=6pt, shorten <=6pt]
+    (unikp) to[bend right=20] (plms);
+  % CatPred-DB feeds CatPred model
+  \draw [dashed, brData!60, line width=0.7pt, shorten >=6pt, shorten <=6pt]
+    (catpredDB) to[bend left=15] (catpredM);
+  % AlphaFold 3D enables SE(3)-equivariant GNNs
+  \draw [dashed, brFeatures!60, line width=0.7pt, shorten >=6pt, shorten <=6pt]
+    (af3d) to[bend right=20] (se3);
+  % Data scarcity drives transfer learning
+  \draw [dashed, brGaps!60, line width=0.7pt, shorten >=6pt, shorten <=6pt]
+    (scarcity) to[bend left=25] (transfer);
+  % CAZy domain needs better generalization
+  \draw [dashed, brSugar!60, line width=0.7pt, shorten >=6pt, shorten <=6pt]
+    (cazymes) to[bend right=40] (general);
+\end{pgfonlayer}
+
+\end{tikzpicture}
+\end{document}

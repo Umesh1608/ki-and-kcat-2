@@ -1,0 +1,742 @@
+% Compile with: pdflatex research_document.tex
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage{natbib}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{longtable}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!70!black,
+  citecolor=green!50!black,
+  urlcolor=blue!60!black
+}
+
+\title{Deep Dive: Prediction Models, Data Sources, Feature Representations, and Deep Learning Architectures for Enzyme $K_i$ and $k_\mathrm{cat}$ Prediction}
+\author{Research Survey --- Deep Dive --- Generated March 2026}
+\date{}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+
+%% ============================================================
+\section{Executive Summary}
+%% ============================================================
+
+This deep-dive document provides implementation-level detail on four interconnected pillars of ML/DL-based enzyme kinetic parameter prediction: (1)~the prediction models themselves---from DLKcat's pioneering CNN+GNN architecture through CatPred's probabilistic multi-parameter framework; (2)~the kinetics databases that supply training data---BRENDA, SABIO-RK, and purpose-built ML datasets like CatPred-DB and KinHub-27k; (3)~the feature representations that encode enzymes and substrates---protein language models (ESM-2, ProtT5), SMILES transformers, Morgan fingerprints, and AlphaFold-derived structural features; and (4)~the deep learning architectures that process these features---graph neural networks, transformers, multimodal fusion, and gradient-boosted ensembles. We cover architectural details (layer counts, embedding dimensions, loss functions), quantitative benchmarks ($R^2$, RMSE, Pearson correlation), dataset statistics, and practical implementation considerations. The document concludes with an actionable implementation roadmap for building a kinetic prediction pipeline.
+
+%% ============================================================
+\section{DLKcat and TurNuP: Foundational Models}
+\label{sec:dlkcat}
+%% ============================================================
+
+\subsection{DLKcat Architecture}
+
+DLKcat (Li et al., 2022, \textit{Nature Catalysis}) was the first end-to-end deep learning model for genome-scale $k_\mathrm{cat}$ prediction. Its dual-branch architecture processes enzymes and substrates through separate neural networks before combining representations for regression.
+
+\textbf{Enzyme branch --- CNN:} Protein sequences are encoded using $n$-gram amino acid representations with $n=3$ (trigrams) and vector dimensionality $d=20$. The CNN applies 1D convolutions over these trigram embeddings, extracting local sequence motifs relevant to catalytic activity. The choice of trigrams captures short-range amino acid interactions including catalytic triads and binding-site motifs.
+
+\textbf{Substrate branch --- GNN:} Substrates are represented as molecular graphs where atoms are nodes and bonds are edges. The GNN uses radius $r=2$ subgraphs (2-hop neighborhoods) with $t=3$ message-passing time steps. Each atom node is initialized with features including atomic number, degree, charge, and hybridization. After message passing, a graph-level readout (sum pooling) produces the substrate embedding.
+
+\textbf{Fusion and output:} The CNN enzyme embedding and GNN substrate embedding are concatenated and passed through fully connected layers to predict $\log_{10}(k_\mathrm{cat})$. Training used mean squared error (MSE) loss on $\sim$16{,}000 entries from BRENDA.
+
+\textbf{Performance:} Pearson's $r = 0.88$ on the full dataset, $r = 0.71$ on the test set, corresponding to $R^2 \approx 0.44$. The model correctly captures that enzymes in primary/central metabolism have significantly higher $k_\mathrm{cat}$ values than those in secondary metabolism.
+
+\textbf{Key innovation:} DLKcat demonstrated that ML-predicted $k_\mathrm{cat}$ values, even with moderate accuracy, substantially improve enzyme-constrained genome-scale metabolic models (ecGEMs). For \textit{S.~cerevisiae}, using DLKcat predictions reduced the need for gap-filling from 95\% to $\sim$30\% of reactions.
+
+\subsection{TurNuP Architecture}
+
+TurNuP (Kroll et al., 2023) deliberately chose a simpler architecture to maximize generalization:
+
+\textbf{Enzyme encoding:} Sequences are processed through the pre-trained ESM-1b model (650M parameters, 33 layers), which outputs per-residue embeddings of dimension 1280. These are mean-pooled to produce a fixed-length 1280-dimensional protein representation. By leveraging ESM-1b's pre-training on 250M sequences, TurNuP accesses evolutionary information without needing enzyme-specific training data.
+
+\textbf{Substrate encoding:} Rather than learned representations, TurNuP uses RDKit-derived reaction fingerprints---concatenations of Morgan fingerprints (ECFP4, radius 2, 2048 bits) and MACCS keys (166 bits), producing a 2214-dimensional binary vector.
+
+\textbf{Prediction:} An XGBoost gradient-boosted tree model operates on the concatenated enzyme+substrate features. The tree-based architecture avoids the overfitting risks of deep neural networks on the relatively small training set.
+
+\textbf{Design decisions:}
+\begin{itemize}[nosep]
+  \item Excluded all mutant enzymes from training, focusing exclusively on wild-type sequences.
+  \item This prevents the model from learning mutation-specific effects that might not generalize, at the cost of inability to predict mutant kinetics.
+\end{itemize}
+
+\textbf{Performance:} At $<$40\% sequence identity to training data, TurNuP achieves $R^2 = 0.33$, outperforming DLKcat in this challenging low-similarity regime. Its inference time is also significantly faster due to the lightweight XGBoost architecture.
+
+\subsection{Comparative Analysis}
+
+\begin{table}[htbp]
+\centering
+\caption{DLKcat vs.\ TurNuP architectural comparison.}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Component} & \textbf{DLKcat} & \textbf{TurNuP} \\
+\midrule
+Enzyme encoder & CNN (3-gram, $d{=}20$) & ESM-1b (pre-trained) \\
+Substrate encoder & GNN ($r{=}2$, $t{=}3$) & Morgan FP + MACCS \\
+Predictor & Fully connected NN & XGBoost \\
+Training data & $\sim$16k entries & $\sim$16k (WT only) \\
+$R^2$ (test) & 0.44 & 0.33 (low-sim) \\
+Mutant support & Yes & No \\
+Speed & Moderate & Fast \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%% ============================================================
+\section{UniKP Framework}
+\label{sec:unikp}
+%% ============================================================
+
+\subsection{Dual Encoder Architecture}
+
+UniKP (Yu et al., 2023, \textit{Nature Communications}) introduced a unified framework where both enzyme and substrate representations come from pre-trained language models, producing comparable embedding spaces:
+
+\textbf{Enzyme encoder --- ProtT5-XL-U50:}
+\begin{itemize}[nosep]
+  \item Architecture: T5 encoder-decoder, but only the encoder is used
+  \item Pre-training: Masked language modeling on UniRef50 ($\sim$45M sequences)
+  \item Output: Each amino acid $\to$ 1024-dimensional vector
+  \item Pooling: Mean pooling over all residue embeddings $\to$ single 1024-dim vector
+  \item Key advantage: Captures both local motifs and long-range structural contacts
+\end{itemize}
+
+\textbf{Substrate encoder --- SMILES Transformer:}
+\begin{itemize}[nosep]
+  \item Architecture: Sequence-to-sequence transformer trained to reconstruct SMILES strings
+  \item Pre-training: Autoencoding on $\sim$1M SMILES strings from ZINC database
+  \item Output construction: Concatenation of (a)~mean pooling of last layer, (b)~max pooling of last layer, (c)~first token of last layer, (d)~first token of penultimate layer
+  \item Final dimension: 1024 (4 $\times$ 256)
+\end{itemize}
+
+\subsection{Prediction Head}
+
+The concatenated 2048-dimensional vector (1024 enzyme + 1024 substrate) is processed by a two-layer prediction module:
+
+\begin{enumerate}[nosep]
+  \item \textbf{Layer 1:} Dimensionality reduction via a shallow neural network or PCA
+  \item \textbf{Layer 2:} Gradient-boosted trees (Extra Trees regressor) for final prediction
+\end{enumerate}
+
+This hybrid approach leverages the representational power of deep pre-trained models while using a robust, less overfitting-prone tree model for the final regression step. The Extra Trees regressor provides implicit feature selection and handles the high-dimensional concatenated input effectively.
+
+\subsection{Extensions: EF-UniKP and Revised UniKP}
+
+\textbf{EF-UniKP} extends the base framework to incorporate environmental factors:
+\begin{itemize}[nosep]
+  \item pH and temperature are appended as scalar features to the 2048-dim representation
+  \item An Extra Tree model processes the augmented vector
+  \item Enables prediction of temperature-dependent $k_\mathrm{cat}$ values, critical for thermophilic enzymes
+\end{itemize}
+
+\textbf{Revised UniKP} integrates ProtT5 and SMILES Transformer with additional processing:
+\begin{itemize}[nosep]
+  \item Concatenated representation vectors are further processed before tree prediction
+  \item Improved handling of substrate diversity through augmented fingerprint features
+\end{itemize}
+
+\subsection{Performance Benchmarks}
+
+\begin{itemize}[nosep]
+  \item $R^2 = 0.68$ for $k_\mathrm{cat}$ on test set (20\% improvement over DLKcat)
+  \item Pearson correlation 13\% higher than DLKcat on mutant enzyme data
+  \item The lowest UniKP $R^2$ across 5-fold CV exceeds the highest DLKcat $R^2$, demonstrating robust superiority
+  \item Unified prediction of $k_\mathrm{cat}$, $K_m$, and $K_i$ from the same architecture
+\end{itemize}
+
+%% ============================================================
+\section{CatPred Ecosystem}
+\label{sec:catpred}
+%% ============================================================
+
+\subsection{Multi-Head Architecture}
+
+CatPred (Boorla \& Maranas, 2025, \textit{Nature Communications}) is the most architecturally sophisticated framework, combining three parallel feature extraction modules:
+
+\textbf{Module 1 --- Sequence-Attention (Seq-Att):}
+\begin{itemize}[nosep]
+  \item Input: Raw amino acid sequence
+  \item Processing: Multi-head attention layers operating on learned amino acid embeddings
+  \item Output: Attention-weighted sequence representation capturing catalytically relevant residues
+  \item Advantage: Learnable attention weights identify which residues most influence kinetic parameters
+\end{itemize}
+
+\textbf{Module 2 --- Protein Language Model (pLM):}
+\begin{itemize}[nosep]
+  \item Input: Amino acid sequence
+  \item Processing: Pre-trained ESM-2 or ProtT5 encoder (frozen or fine-tuned)
+  \item Output: Per-residue or protein-level embeddings encoding evolutionary information
+  \item Key finding: pLM features are ``enabling for achieving robust performance on out-of-distribution samples''
+\end{itemize}
+
+\textbf{Module 3 --- Equivariant Graph Neural Network (E-GNN):}
+\begin{itemize}[nosep]
+  \item Input: AlphaFold-predicted 3D structure
+  \item Representation: Amino-acid-level graph where nodes are $C_\alpha$ atoms and edges connect spatially proximal residues (typically $<$10\AA)
+  \item Processing: SE(3)-equivariant message passing preserving rotational/translational invariance
+  \item Output: Structure-aware enzyme representation capturing active-site geometry
+\end{itemize}
+
+\textbf{Substrate module --- D-MPNN:}
+\begin{itemize}[nosep]
+  \item Input: 2D molecular graph from SMILES
+  \item Processing: Directed Message Passing Neural Network (D-MPNN) operating on atom-bond connectivity
+  \item Output: Learned molecular representation capturing substrate topology and functional groups
+\end{itemize}
+
+\subsection{Probabilistic Regression and Uncertainty}
+
+CatPred's key innovation is its probabilistic output layer. Instead of predicting a single scalar, each forward pass outputs a Gaussian distribution:
+\begin{equation}
+  p(y | \mathbf{x}) = \mathcal{N}(\mu(\mathbf{x}), \sigma^2(\mathbf{x}))
+\end{equation}
+where $\mu(\mathbf{x})$ is the predicted mean $\log_{10}(k_\mathrm{cat})$ and $\sigma^2(\mathbf{x})$ is the predicted variance.
+
+\textbf{Training loss:} Negative log-likelihood (NLL):
+\begin{equation}
+  \mathcal{L}_\mathrm{NLL} = \frac{1}{N}\sum_{i=1}^{N} \left[\frac{(y_i - \mu_i)^2}{2\sigma_i^2} + \frac{1}{2}\log\sigma_i^2\right]
+\end{equation}
+
+This loss simultaneously trains the model to predict accurate means (first term) and calibrated variances (second term prevents the model from trivially increasing variance to reduce loss).
+
+\textbf{Uncertainty decomposition:}
+\begin{itemize}[nosep]
+  \item \textbf{Aleatoric uncertainty} ($\sigma^2_\mathrm{alea}$): Captured by each model's predicted variance. Represents inherent noise in experimental measurements ($\sim$0.5 log$_{10}$ units for $k_\mathrm{cat}$).
+  \item \textbf{Epistemic uncertainty} ($\sigma^2_\mathrm{epi}$): Estimated from the variance of predictions across an ensemble of $M$ independently trained models:
+  \begin{equation}
+    \sigma^2_\mathrm{epi} = \frac{1}{M}\sum_{m=1}^{M}(\mu_m - \bar{\mu})^2
+  \end{equation}
+  \item \textbf{Total uncertainty}: $\sigma^2_\mathrm{total} = \sigma^2_\mathrm{alea} + \sigma^2_\mathrm{epi}$
+\end{itemize}
+
+\subsection{CatPred-DB: Purpose-Built Dataset}
+
+CatPred-DB is the largest curated ML-ready enzyme kinetics dataset:
+
+\begin{table}[htbp]
+\centering
+\caption{CatPred-DB statistics.}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Parameter} & \textbf{Entries} & \textbf{Unique Enzymes} & \textbf{Sources} \\
+\midrule
+$k_\mathrm{cat}$ & 23{,}197 & $\sim$8{,}000 & BRENDA + SABIO-RK \\
+$K_m$ & 41{,}174 & $\sim$12{,}000 & BRENDA + SABIO-RK \\
+$K_i$ & 11{,}929 & $\sim$5{,}000 & BRENDA + SABIO-RK \\
+\midrule
+\textbf{Total} & \textbf{76{,}300} & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Key curation steps:
+\begin{enumerate}[nosep]
+  \item Map BRENDA/SABIO-RK entries to UniProt IDs for standardized enzyme identification
+  \item Link each enzyme to its AlphaFold 2.0 predicted 3D structure
+  \item Expand sequence space by 60\% compared to prior ML datasets through systematic UniProt mapping
+  \item Remove duplicate and contradictory entries
+  \item Standardize substrate identifiers using InChI keys
+\end{enumerate}
+
+%% ============================================================
+\section{KcatNet, DEKP, and Other 2025 Models}
+\label{sec:kcatnet}
+%% ============================================================
+
+\subsection{KcatNet: Geometric Deep Learning}
+
+KcatNet (2025, published in \textit{Genome Biology} 2026) represents a paradigm shift toward structure-aware kinetic prediction:
+
+\textbf{Architecture:}
+\begin{itemize}[nosep]
+  \item \textbf{Enzyme representation}: AlphaFold-predicted 3D structures processed by SE(3)-equivariant graph neural networks. Residues are nodes with features from ESM-2 embeddings; edges connect $C_\alpha$ atoms within 10\AA.
+  \item \textbf{SE(3)-equivariance}: The model's predictions are invariant to rotations and translations of the input structure, a physical symmetry constraint that improves generalization.
+  \item \textbf{Substrate representation}: Molecular graphs with learned atom/bond features.
+  \item \textbf{Interaction module}: Cross-attention between enzyme and substrate representations, allowing the model to focus on binding-site residues relevant to each specific substrate.
+\end{itemize}
+
+\textbf{Key capabilities:}
+\begin{itemize}[nosep]
+  \item \textbf{Interpretable residue importance}: Generates per-residue importance scores for catalysis, validated against known catalytic and binding residues.
+  \item \textbf{Genome-wide prediction}: Applied to all metabolic enzymes across four yeast species, improving proteome allocation predictions in ecGEMs.
+  \item \textbf{Mutant identification}: Experimentally validated ability to identify enzyme mutants with enhanced activity.
+  \item \textbf{Generalization}: Outperforms DLKcat in 16/22 growth conditions, with strongest improvements for enzymes dissimilar to training data.
+\end{itemize}
+
+\subsection{DEKP: Graph Transformer Integration}
+
+DEKP (2025, \textit{Briefings in Bioinformatics}) integrates three modalities through a graph Transformer:
+
+\begin{enumerate}[nosep]
+  \item \textbf{Protein sequences} $\to$ ProtT5 embeddings (1024-dim per residue)
+  \item \textbf{Protein structures} $\to$ Spatial graph with physicochemical node features, processed by GNN layers with ProtTrans features enhancing node representations
+  \item \textbf{Substrates} $\to$ SMILES Transformer embeddings
+\end{enumerate}
+
+The graph Transformer component applies self-attention over the protein structure graph, where attention weights are modulated by spatial distances between residues. This allows the model to learn which structural contacts are most informative for kinetic prediction.
+
+\subsection{CataPro and RealKcat}
+
+\textbf{CataPro} (2025, \textit{Nature Communications}):
+\begin{itemize}[nosep]
+  \item Uses pre-trained models and molecular fingerprints for $k_\mathrm{cat}$, $K_m$, and $k_\mathrm{cat}/K_m$
+  \item Employs unbiased dataset splitting based on sequence similarity
+  \item Demonstrates enhanced accuracy and generalization on properly split evaluation sets
+  \item Predicts catalytic efficiency ($k_\mathrm{cat}/K_m$) as a direct output, not derived from separate predictions
+\end{itemize}
+
+\textbf{RealKcat} (2025, \textit{bioRxiv}):
+\begin{itemize}[nosep]
+  \item Gradient-boosted decision trees (GBDT) trained on KinHub-27k
+  \item Architecture selected through grid search over 10 model types and 25{,}671 hyperparameter combinations
+  \item 89\% test accuracy for $k_\mathrm{cat}$, 85\% for $K_m$
+  \item Tolerant to mutation-driven variability in kinetic values
+  \item Demonstrates that well-tuned classical ML can compete with deep learning when feature engineering is strong
+\end{itemize}
+
+%% ============================================================
+\section{Kinetics Databases}
+\label{sec:databases}
+%% ============================================================
+
+\subsection{BRENDA: The Comprehensive Resource}
+
+BRENDA (Braunschweig Enzyme Database) remains the gold standard for enzyme kinetic data:
+
+\begin{itemize}[nosep]
+  \item \textbf{Scale}: $>$5 million data points for $\sim$90{,}000 enzymes from $\sim$13{,}000 organisms
+  \item \textbf{Curation}: Manually extracted from $>$157{,}000 primary literature references
+  \item \textbf{EC coverage}: All $>$8{,}300 defined EC numbers across 7 main classes
+  \item \textbf{Ligand data}: $\sim$207{,}000 small molecule entries (substrates, products, inhibitors, cofactors)
+  \item \textbf{Data types}: $k_\mathrm{cat}$, $K_m$, $K_i$, $\mathrm{IC}_{50}$, specific activity, pH/temperature optima, tissue localization, disease associations
+\end{itemize}
+
+\textbf{Limitations for ML:}
+\begin{itemize}[nosep]
+  \item Heterogeneous assay conditions across entries make direct comparison difficult
+  \item Enzyme identification varies (some entries use EC number only, others have full sequences)
+  \item Substrate naming is not fully standardized (same compound may appear under multiple names)
+  \item Kinetic values span orders of magnitude with uneven coverage per EC class
+\end{itemize}
+
+\subsection{SABIO-RK: Reaction-Centric View}
+
+SABIO-RK provides a complementary reaction-centric perspective:
+\begin{itemize}[nosep]
+  \item Centered on biochemical reactions rather than individual enzymes
+  \item Stores complete rate laws (Michaelis-Menten, Hill, ordered bi-bi, etc.) alongside kinetic constants
+  \item Rich metadata: pH, temperature, buffer composition, ionic strength, organism, tissue
+  \item Standardized reaction identifiers enabling integration with metabolic models
+  \item API access for programmatic data retrieval
+\end{itemize}
+
+\subsection{ML-Curated Datasets}
+
+\textbf{KinHub-27k:}
+\begin{itemize}[nosep]
+  \item 27{,}176 experimentally reported enzyme--substrate entries
+  \item Consolidated from BRENDA, SABIO-RK, and UniProt
+  \item Verified across 2{,}158 primary literature sources
+  \item Rigorous deduplication and conflict resolution
+  \item Used by RealKcat for training and benchmarking
+\end{itemize}
+
+\textbf{SKiD (Structure-oriented Kinetic Database):}
+\begin{itemize}[nosep]
+  \item 13{,}654 enzyme--substrate pairs with matched 3D structure data
+  \item Covers all six EC classes
+  \item Integrates $k_\mathrm{cat}$ and $K_m$ with corresponding structural coordinates
+  \item Enables structure-aware ML model training
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{Comparison of enzyme kinetics databases for ML.}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Database} & \textbf{Total Entries} & \textbf{$k_\mathrm{cat}$} & \textbf{$K_i$} & \textbf{3D Struct} \\
+\midrule
+BRENDA & $>$5M data points & Yes & Yes & No$^*$ \\
+SABIO-RK & $\sim$100k rxns & Yes & Yes & No$^*$ \\
+CatPred-DB & 76{,}300 & 23k & 12k & AF2 linked \\
+KinHub-27k & 27{,}176 & Yes & No & No \\
+SKiD & 13{,}654 & Yes & No & Yes \\
+\bottomrule
+\multicolumn{5}{l}{\footnotesize $^*$Linkable via UniProt to AlphaFold structures.}
+\end{tabular}
+\end{table}
+
+%% ============================================================
+\section{Protein Language Models}
+\label{sec:plm}
+%% ============================================================
+
+\subsection{ESM-2: Architecture and Training}
+
+ESM-2 (Lin et al., 2023) is the most widely adopted protein language model for kinetic prediction:
+
+\textbf{Architecture details:}
+\begin{itemize}[nosep]
+  \item Model family: Encoder-only transformer (BERT-style)
+  \item Key variant (esm2\_t33\_650M\_UR50D):
+    \begin{itemize}[nosep]
+      \item 33 transformer layers
+      \item 20 attention heads per layer
+      \item Hidden dimension: 1280
+      \item $\sim$650 million parameters
+    \end{itemize}
+  \item Larger variants: esm2\_t36\_3B (3B params), esm2\_t48\_15B (15B params)
+  \item Smaller variants: esm2\_t6\_8M, esm2\_t12\_35M, esm2\_t30\_150M
+\end{itemize}
+
+\textbf{Pre-training:}
+\begin{itemize}[nosep]
+  \item Task: Masked language modeling (15\% of amino acids masked)
+  \item Training data: $\sim$50 million sequences from UniRef50 (UR50D)
+  \item No evolutionary multiple sequence alignment (MSA) needed at inference
+  \item Implicit structure prediction: ESM-2 embeddings contain sufficient information for contact prediction and even full 3D structure prediction (ESMFold)
+\end{itemize}
+
+\textbf{Layer selection for kinetic prediction:}
+\begin{itemize}[nosep]
+  \item Probe experiments show mid-to-late layers (20--33) capture richer function-level information
+  \item Last-layer embeddings are standard but not always optimal
+  \item For enzyme kinetics, layers 28--33 are typically used
+  \item Per-residue embeddings can be mean-pooled, max-pooled, or attention-pooled
+\end{itemize}
+
+\subsection{ProtT5-XL-U50: Architecture and Usage}
+
+ProtT5 (Elnaggar et al., 2022, ProtTrans project) uses the T5 architecture:
+
+\textbf{Architecture details:}
+\begin{itemize}[nosep]
+  \item Model: T5-XL encoder-decoder (only encoder used for embeddings)
+  \item Pre-training: Span corruption on UniRef50
+  \item Output: 1024-dimensional per-residue embeddings from final encoder layer
+  \item $\sim$3 billion total parameters (encoder + decoder), $\sim$1.2B in encoder
+\end{itemize}
+
+\textbf{Comparison with ESM-2:}
+
+\begin{table}[htbp]
+\centering
+\caption{ESM-2 vs.\ ProtT5 for enzyme kinetics.}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Feature} & \textbf{ESM-2 (650M)} & \textbf{ProtT5-XL-U50} \\
+\midrule
+Architecture & Encoder-only (BERT) & Encoder-decoder (T5) \\
+Embedding dim & 1280 & 1024 \\
+Parameters & 650M & $\sim$1.2B (encoder) \\
+Pre-training task & Masked LM & Span corruption \\
+Training data & UniRef50 & UniRef50 \\
+Adopted by & DEKP, KcatNet, CatPred & UniKP, EF-UniKP, CataPro \\
+Speed & Faster (smaller) & Slower (larger) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Transfer Learning with PLMs}
+
+PLMs enable effective transfer learning for enzyme kinetics:
+\begin{enumerate}[nosep]
+  \item \textbf{Frozen features}: Use pre-trained embeddings as fixed input features (most common approach). Fast, no GPU-intensive fine-tuning needed.
+  \item \textbf{Fine-tuning}: Update PLM weights on kinetic prediction data. Higher accuracy but risks overfitting on small datasets. CatPred fine-tunes selectively.
+  \item \textbf{Adapter layers}: Insert small trainable modules between frozen PLM layers. Balances adaptation and parameter efficiency.
+  \item \textbf{Layer selection}: Different layers capture different information. For kinetics, experiment with concatenating embeddings from multiple layers.
+\end{enumerate}
+
+%% ============================================================
+\section{Substrate and Molecular Encoding}
+\label{sec:substrate}
+%% ============================================================
+
+\subsection{SMILES Transformer}
+
+The SMILES Transformer (Honda et al., 2019) provides learned molecular representations:
+
+\textbf{Architecture:}
+\begin{itemize}[nosep]
+  \item Sequence-to-sequence transformer trained to reconstruct SMILES strings (autoencoding)
+  \item Pre-trained on $\sim$1 million SMILES strings from the ZINC database
+  \item Encoder hidden states serve as molecular fingerprints (``pre-trained molecular fingerprints'')
+  \item Latent representation captures structural and functional properties of molecules
+\end{itemize}
+
+\textbf{Usage in kinetic prediction:}
+\begin{itemize}[nosep]
+  \item UniKP constructs 1024-dim substrate vectors by concatenating mean pooling, max pooling, first token of last layer, and first token of penultimate layer
+  \item DEKP uses the SMILES Transformer for substrate encoding alongside ProtT5 for enzymes
+  \item The autoencoding pre-training captures chemical substructures, functional groups, and ring systems
+\end{itemize}
+
+\textbf{Alternatives:}
+\begin{itemize}[nosep]
+  \item \textbf{SMILES-BERT}: Masked SMILES recovery pre-training on large molecular corpora
+  \item \textbf{MLM-FG}: Functional group-aware masking for pre-training
+  \item \textbf{Smile-to-Bert}: Pre-trained to predict 113 molecular descriptors from SMILES
+\end{itemize}
+
+\subsection{Morgan Fingerprints (ECFP)}
+
+Extended Connectivity Fingerprints remain a strong baseline:
+
+\textbf{Technical details:}
+\begin{itemize}[nosep]
+  \item \textbf{ECFP4} (radius 2): Each atom's neighborhood up to 2 bonds away is hashed into a bit vector (typically 1024 or 2048 bits)
+  \item \textbf{ECFP6} (radius 3): Larger neighborhoods, capturing more structural context
+  \item Radius 2 is roughly equivalent to a 2-layer GNN in terms of neighborhood coverage
+  \item Concatenation with MACCS keys (166 bits) adds expert-defined pharmacophoric features
+\end{itemize}
+
+\textbf{Performance:} ECFP4 with radius 2 achieves 1.5\% higher AUPRC than the best long-range GNN on some benchmarks, suggesting that for small-molecule substrates, local chemical environments are often sufficient. However, GNN-generated fingerprints produce fewer identical representations for distinct molecules (42/1379 molecules with ECFP vs.\ fewer with GNNs).
+
+\subsection{Molecular Graph Representations}
+
+\textbf{Directed Message Passing Neural Network (D-MPNN):}
+\begin{itemize}[nosep]
+  \item Used by CatPred for substrate encoding
+  \item Operates on directed edges (bonds) rather than nodes (atoms)
+  \item Message passing along directed edges avoids information loss in undirected graphs
+  \item Atom features: atomic number, degree, formal charge, chirality, hybridization, aromaticity
+  \item Bond features: bond type, stereo configuration, conjugation, ring membership
+  \item Typically 3--6 message passing iterations
+\end{itemize}
+
+\textbf{GNN vs.\ Fingerprint comparison:}
+ESM-1b + GNN achieves 91.5\% accuracy for substrate prediction, statistically significantly better than ESM-1b + ECFP. The GNN advantage is most pronounced for:
+\begin{itemize}[nosep]
+  \item Complex molecules with multiple functional groups
+  \item Molecules where 3D conformation matters (e.g., carbohydrates)
+  \item Datasets with high molecular diversity
+\end{itemize}
+
+%% ============================================================
+\section{Architecture Patterns}
+\label{sec:architecture}
+%% ============================================================
+
+\subsection{Graph Neural Network Variants}
+
+\textbf{Message Passing Neural Networks (MPNNs):}
+\begin{itemize}[nosep]
+  \item Core operation: $h_v^{(t+1)} = U(h_v^{(t)}, \sum_{w \in N(v)} M(h_v^{(t)}, h_w^{(t)}, e_{vw}))$
+  \item $M$: Message function; $U$: Update function; $N(v)$: neighbors of node $v$
+  \item Used in DLKcat (substrate graphs) and CatPred (D-MPNN variant)
+  \item Typically 3--6 iterations for small molecules, 4--8 for protein graphs
+\end{itemize}
+
+\textbf{SE(3)-Equivariant GNNs:}
+\begin{itemize}[nosep]
+  \item Preserve invariance to 3D rotations and translations
+  \item Used by KcatNet and CatPred's E-GNN module
+  \item Key advantage: Learn directly from atomic coordinates without hand-crafted geometric features
+  \item Implementations: EGNN (Satorras et al.), SchNet, DimeNet, PaiNN
+  \item For enzyme kinetics, equivariance ensures that predictions don't change when the protein is rotated---a physically meaningful constraint
+\end{itemize}
+
+\textbf{Cross-Attention GNNs (EZSpecificity):}
+\begin{itemize}[nosep]
+  \item Architecture: SE(3)-equivariant + cross-attention between enzyme and substrate graphs
+  \item The cross-attention mechanism enables dynamic, context-sensitive communication
+  \item Achieved 91.7\% accuracy in substrate identification (vs.\ 58.3\% for prior SOTA)
+  \item The attention mechanism identifies which enzyme residues interact with which substrate atoms
+\end{itemize}
+
+\subsection{Transformer Patterns}
+
+\textbf{Self-Attention in kinetic prediction:}
+\begin{itemize}[nosep]
+  \item Pre-trained transformers (ESM-2, ProtT5) provide the dominant enzyme encoding
+  \item Additional self-attention layers in downstream heads (CatPred's Seq-Att module) learn task-specific residue weighting
+  \item Attention maps can be visualized to interpret which residues drive predictions
+\end{itemize}
+
+\textbf{Pre-trained encoder usage patterns:}
+\begin{enumerate}[nosep]
+  \item \textbf{Feature extraction only}: Freeze PLM, use output as fixed features (UniKP, TurNuP)
+  \item \textbf{End-to-end fine-tuning}: Update PLM weights during training (requires GPU memory, risks overfitting)
+  \item \textbf{Selective fine-tuning}: Freeze early layers, fine-tune last $N$ layers (CatPred)
+  \item \textbf{Multi-layer extraction}: Concatenate embeddings from multiple PLM layers
+\end{enumerate}
+
+\subsection{Fusion Methods}
+
+\textbf{Late Fusion (MMKcat):}
+\begin{itemize}[nosep]
+  \item Independent modality-specific encoders for SMILES, protein sequences, and protein graphs
+  \item Outputs concatenated before a final prediction head
+  \item Simple and effective; each encoder can be pre-trained independently
+  \item Limitation: No cross-modal interaction during feature extraction
+\end{itemize}
+
+\textbf{Attention-Weighted Fusion (ProKcat):}
+\begin{itemize}[nosep]
+  \item Cross-modal attention between enzyme and substrate representations
+  \item Attention weights learn which enzyme features are most relevant for each substrate (and vice versa)
+  \item Combined with molecular fingerprints and temperature values
+  \item Final prediction via Kolmogorov-Arnold Network (KAN) or MLP
+\end{itemize}
+
+\textbf{Kolmogorov-Arnold Networks (KAN):}
+\begin{itemize}[nosep]
+  \item Alternative to MLPs: learnable activation functions on edges instead of fixed activations on nodes
+  \item Motivated by the Kolmogorov-Arnold representation theorem
+  \item Used in ProKcat for combining multi-modal features
+  \item Potential advantage: more expressive for lower parameter count
+\end{itemize}
+
+%% ============================================================
+\section{Related Work and State of the Art}
+\label{sec:related}
+%% ============================================================
+
+The field has evolved through three generations:
+
+\textbf{Generation 1 (2020--2022): Proof of concept.} DLKcat and early models demonstrated that ML prediction of $k_\mathrm{cat}$ is feasible and useful for metabolic modeling, even with moderate accuracy. Key limitation: custom-trained encoders with limited generalization.
+
+\textbf{Generation 2 (2023--2024): Pre-trained representations.} UniKP, TurNuP, and DeepEnzyme leveraged pre-trained protein language models, dramatically improving generalization and multi-parameter prediction. Key advance: recognizing that evolutionary information captured by PLMs is essential for kinetic prediction.
+
+\textbf{Generation 3 (2025--2026): Structure integration and uncertainty.} CatPred, KcatNet, and DEKP integrate 3D structural information, uncertainty quantification, and comprehensive databases. Key advances: probabilistic predictions, SE(3)-equivariant architectures, and rigorously curated datasets with similarity-based splits.
+
+\textbf{Current SOTA summary:} No single model dominates across all metrics. CatPred leads in comprehensiveness ($K_i$ + uncertainty), KcatNet in structural interpretability, RealKcat in computational efficiency, and UniKP in simplicity/accessibility.
+
+%% ============================================================
+\section{Cross-cutting Connections}
+\label{sec:crosscutting}
+%% ============================================================
+
+\begin{enumerate}[nosep]
+  \item \textbf{PLMs as universal encoders}: ESM-2 and ProtT5 appear in every generation of models. The choice between them (ESM-2 for DEKP/KcatNet vs.\ ProtT5 for UniKP/CataPro) reflects a tradeoff between embedding dimension (1280 vs.\ 1024) and computational cost, not a fundamental architectural difference.
+
+  \item \textbf{Database quality drives model quality}: CatPred's advantage partly comes from CatPred-DB's 60\% larger enzyme sequence space. RealKcat's strong performance stems from KinHub-27k's rigorous curation. The data pipeline is as important as the model architecture.
+
+  \item \textbf{Structure enables interpretability}: SE(3)-equivariant models (KcatNet, CatPred E-GNN) can generate per-residue importance scores that map to physical catalytic mechanisms. Sequence-only models (UniKP, TurNuP) lack this interpretability despite comparable predictive accuracy.
+
+  \item \textbf{Substrate encoding remains the bottleneck}: While enzyme encoding has matured (PLMs + structure), substrate encoding still relies on relatively simple SMILES transformers or fingerprints. For complex substrates (oligosaccharides, natural products), this remains the weakest link.
+
+  \item \textbf{Ensemble and tree models compete with deep learning}: RealKcat (GBDT) and TurNuP (XGBoost) achieve competitive performance to deep learning models, especially when pre-computed PLM features are used as input. This suggests that the primary value lies in the representations, not the prediction architecture.
+\end{enumerate}
+
+%% ============================================================
+\section{Key References and Resources}
+\label{sec:references}
+%% ============================================================
+
+\subsection{Model Papers}
+
+\begin{enumerate}[nosep]
+  \item Li et al., DLKcat, \textit{Nature Catalysis} 2022. \url{https://www.nature.com/articles/s41929-022-00798-z}
+  \item Yu et al., UniKP, \textit{Nature Communications} 2023. \url{https://www.nature.com/articles/s41467-023-44113-1}
+  \item Boorla \& Maranas, CatPred, \textit{Nature Communications} 2025. \url{https://www.nature.com/articles/s41467-025-57215-9}
+  \item KcatNet, \textit{Genome Biology} 2026. \url{https://link.springer.com/article/10.1186/s13059-026-03986-3}
+  \item DEKP, \textit{Briefings in Bioinformatics} 2025. \url{https://academic.oup.com/bib/article/26/2/bbaf187/8119324}
+  \item CataPro, \textit{Nature Communications} 2025. \url{https://www.nature.com/articles/s41467-025-58038-4}
+  \item RealKcat, \textit{bioRxiv} 2025. \url{https://www.biorxiv.org/content/10.1101/2025.02.10.637555v2}
+  \item EZSpecificity, \textit{Nature} 2025. \url{https://www.nature.com/articles/s41586-025-09697-2}
+\end{enumerate}
+
+\subsection{Foundation Model Papers}
+
+\begin{enumerate}[nosep]
+  \item Lin et al., ESM-2, 2023. Code: \url{https://github.com/facebookresearch/esm}
+  \item Elnaggar et al., ProtTrans/ProtT5, 2022. Code: \url{https://github.com/agemagician/ProtTrans}
+  \item Honda et al., SMILES Transformer, 2019. Code: \url{https://github.com/DSPsleeporg/smiles-transformer}
+\end{enumerate}
+
+\subsection{Databases}
+
+\begin{itemize}[nosep]
+  \item BRENDA: \url{https://www.brenda-enzymes.org/}
+  \item SABIO-RK: \url{http://sabiork.h-its.org/}
+  \item CatPred-DB / Code: \url{https://github.com/maranasgroup/CatPred}
+  \item UniKP Code: \url{https://github.com/Luo-SynBioLab/UniKP}
+  \item AlphaFold DB: \url{https://alphafold.ebi.ac.uk/}
+\end{itemize}
+
+%% ============================================================
+\section{Implementation Roadmap}
+\label{sec:roadmap}
+%% ============================================================
+
+For building a kinetic prediction pipeline for enzymes in the sugar chemistry domain:
+
+\subsection{Phase 1: Data Assembly (Weeks 1--3)}
+\begin{enumerate}[nosep]
+  \item Download CatPred-DB and filter for CAZyme-related entries (EC 3.2.1.x for GHs, EC 2.4.x for GTs)
+  \item Supplement with BRENDA/SABIO-RK queries for carbohydrate-active enzymes
+  \item Link enzymes to CAZy family annotations and AlphaFold structures
+  \item Curate substrate SMILES, paying attention to sugar stereochemistry ($\alpha$/$\beta$ anomers)
+  \item Target: $>$5{,}000 enzyme--substrate pairs with kinetic values
+\end{enumerate}
+
+\subsection{Phase 2: Feature Extraction (Weeks 3--5)}
+\begin{enumerate}[nosep]
+  \item Generate ESM-2 (650M) embeddings for all enzyme sequences
+  \item Generate ProtT5 embeddings for comparison
+  \item Compute Morgan fingerprints (ECFP4, radius 2, 2048 bits) for all substrates
+  \item Generate SMILES Transformer embeddings for substrates
+  \item Extract AlphaFold structures and compute spatial graphs for E-GNN input
+\end{enumerate}
+
+\subsection{Phase 3: Model Training (Weeks 5--8)}
+\begin{enumerate}[nosep]
+  \item \textbf{Baseline}: Train XGBoost on ESM-2 + Morgan FP features (TurNuP-style)
+  \item \textbf{UniKP-style}: Train Extra Trees on ProtT5 + SMILES-TF concatenation
+  \item \textbf{CatPred-style}: Implement Seq-Att + E-GNN + D-MPNN with probabilistic output
+  \item Use similarity-based data splits ($<$30\% sequence identity between train/test)
+  \item Implement 5-fold cross-validation with ensemble uncertainty estimation
+\end{enumerate}
+
+\subsection{Phase 4: Evaluation and Deployment (Weeks 8--10)}
+\begin{enumerate}[nosep]
+  \item Evaluate all models on: (a) random split, (b) similarity split, (c) EC-family holdout
+  \item Compare $R^2$, RMSE, Pearson $r$, and uncertainty calibration
+  \item Deploy best model with uncertainty thresholds for flagging low-confidence predictions
+  \item Integrate with enzyme-constrained metabolic models for sugar metabolism pathways
+  \item Establish active learning loop: use model uncertainty to prioritize experimental measurements
+\end{enumerate}
+
+\subsection{Phase 5: Domain Adaptation (Weeks 10--14)}
+\begin{enumerate}[nosep]
+  \item Fine-tune PLMs on CAZyme sequences from CAZy database ($>$1M sequences)
+  \item Train substrate encoder on carbohydrate SMILES corpus
+  \item Implement few-shot adaptation for underrepresented GH/GT families
+  \item Validate on newly characterized CAZyme kinetics
+  \item Iterate: experimental validation $\to$ model update $\to$ new predictions
+\end{enumerate}
+
+%% ============================================================
+\section{Conclusion}
+\label{sec:conclusion}
+%% ============================================================
+
+The technical landscape for enzyme kinetic parameter prediction has matured rapidly. The most impactful advances are:
+
+\begin{enumerate}[nosep]
+  \item \textbf{Pre-trained protein language models} (ESM-2, ProtT5) as universal enzyme encoders, providing rich evolutionary features without task-specific training.
+  \item \textbf{Structure-aware architectures} (SE(3)-equivariant GNNs) that leverage AlphaFold structures for interpretable, physics-informed predictions.
+  \item \textbf{Probabilistic uncertainty quantification} (CatPred's aleatoric/epistemic decomposition) enabling users to know when predictions are reliable.
+  \item \textbf{Comprehensive curated datasets} (CatPred-DB, KinHub-27k) that expand training data while maintaining quality through rigorous curation.
+\end{enumerate}
+
+\textbf{Open implementation challenges:}
+\begin{itemize}[nosep]
+  \item Substrate encoding for carbohydrates remains primitive---SMILES transformers trained on drug-like molecules may not capture sugar stereochemistry effectively.
+  \item $K_i$ prediction lags behind $k_\mathrm{cat}$ and $K_m$ in accuracy, with only CatPred offering $K_i$-specific models.
+  \item The gap between in vitro predictions and in vivo kinetics is unaddressed by current models.
+  \item Computational cost of structure-based models (E-GNN, SE(3)-equivariant) limits high-throughput screening applications.
+\end{itemize}
+
+For the sugar chemistry domain specifically, the most promising approach is a phased strategy: start with PLM + fingerprint baselines (fast, competitive), then add structural features and domain-specific fine-tuning as data and computational resources allow.
+
+\end{document}

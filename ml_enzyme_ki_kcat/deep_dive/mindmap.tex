@@ -1,0 +1,224 @@
+% Compile with: pdflatex mindmap.tex
+% or: lualatex mindmap.tex (recommended for large mindmaps)
+\documentclass[border=15mm]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{tikz}
+\usetikzlibrary{mindmap,backgrounds,positioning}
+
+% Color palette
+\definecolor{brDLKcat}{HTML}{1971C2}
+\definecolor{brUniKP}{HTML}{2F9E44}
+\definecolor{brCatPred}{HTML}{9C36B5}
+\definecolor{brKcatNet}{HTML}{0CA678}
+\definecolor{brDB}{HTML}{F76707}
+\definecolor{brPLM}{HTML}{E67700}
+\definecolor{brSubstr}{HTML}{D6336C}
+\definecolor{brArch}{HTML}{4263EB}
+\definecolor{coreColor}{HTML}{495057}
+
+\begin{document}
+\begin{tikzpicture}
+
+% Title
+\node[font=\Large\bfseries\sffamily, text width=18cm, align=center] at (0,24)
+  {Deep Dive: Models, Data, Features \& Architectures for $K_i$/$k_\mathrm{cat}$ Prediction};
+
+\begin{scope}[
+  mindmap,
+  every node/.style={concept, execute at begin node=\hskip0pt},
+  grow cyclic,
+  text=white,
+  concept color=coreColor,
+  level 1/.append style={
+    level distance=10cm, sibling angle=45,
+    font=\scriptsize\bfseries, minimum size=2.0cm, text width=1.8cm,
+  },
+  level 2/.append style={
+    level distance=5.5cm, sibling angle=22,
+    font=\tiny, minimum size=1.0cm, text width=0.9cm,
+  },
+  level 3/.append style={
+    level distance=3.8cm, sibling angle=30,
+    font=\tiny, minimum size=0.8cm, text width=0.7cm,
+  },
+]
+
+\node [font=\normalsize\bfseries, minimum size=3.2cm, text width=2.8cm]
+  {Models, Data\\Features \&\\Architectures}
+  %% ---- Branch 1: DLKcat & TurNuP ----
+  child [concept color=brDLKcat, grow=90] {
+    node (dlkcat) {DLKcat \&\\TurNuP}
+    child [grow=112] {
+      node {DLKcat\\Architecture}
+      child [grow=130] { node {CNN\\3\--gram\\$d{=}20$} }
+      child [grow=100, level distance=3.0cm] { node {GNN\\$r{=}2$, $t{=}3$} }
+    }
+    child [grow=90] {
+      node (turnup) {TurNuP\\Design}
+      child [grow=108] { node {ESM\--1b\\Embeddings} }
+      child [grow=75] { node {XGBoost\\Predictor} }
+    }
+    child [grow=68] {
+      node {Perfor\-mance}
+      child [grow=85, level distance=3.0cm] { node {$R^2{=}0.44$\\Baseline} }
+      child [grow=52] { node {$R^2{=}0.33$\\Low Sim} }
+    }
+  }
+  %% ---- Branch 2: UniKP Framework ----
+  child [concept color=brUniKP, grow=135] {
+    node (unikp) {UniKP\\Framework}
+    child [grow=157] {
+      node (unikpenc) {Dual\\Encoders}
+      child [grow=175] { node {ProtT5\\1024\--dim} }
+      child [grow=142] { node (smtf) {SMILES\--TF\\1024\--dim} }
+    }
+    child [grow=135] {
+      node {Prediction\\Head}
+      child [grow=152, level distance=3.0cm] { node {Mean+Max\\Pooling} }
+      child [grow=120] { node {Extra\\Trees} }
+    }
+    child [grow=113] {
+      node {Extensions}
+      child [grow=130, level distance=3.0cm] { node {EF\--UniKP\\pH \& Temp} }
+      child [grow=98] { node {Revised\\UniKP} }
+    }
+  }
+  %% ---- Branch 3: CatPred Ecosystem ----
+  child [concept color=brCatPred, grow=180] {
+    node (catpred) {CatPred\\Ecosystem}
+    child [grow=202] {
+      node {Multi\--Head\\Architecture}
+      child [grow=220] { node (seqatt) {Seq\--Att\\Module} }
+      child [grow=188] { node (egnn) {E\--GNN\\3D Struct} }
+    }
+    child [grow=180] {
+      node (uncert) {Uncertainty\\Quantif.}
+      child [grow=198, level distance=3.0cm] { node {Aleatoric\\Data Noise} }
+      child [grow=165] { node {Epistemic\\Model Unc.} }
+    }
+    child [grow=158] {
+      node (catpreddb) {CatPred\--DB}
+      child [grow=175, level distance=3.0cm] { node {76k\\Entries} }
+      child [grow=142] { node {AlphaFold\\Linked} }
+    }
+  }
+  %% ---- Branch 4: KcatNet & DEKP ----
+  child [concept color=brKcatNet, grow=225] {
+    node (kcatnet) {KcatNet\\DEKP \&\\Others}
+    child [grow=247] {
+      node {KcatNet}
+      child [grow=265] { node (se3) {SE(3)\--\\Equivariant\\GNN} }
+      child [grow=232] { node {Genome\--\\Wide Pred} }
+    }
+    child [grow=225] {
+      node (dekp) {DEKP}
+      child [grow=242, level distance=3.0cm] { node {Graph\\Transformer} }
+      child [grow=210] { node {ProtT5 +\\Structure} }
+    }
+    child [grow=203] {
+      node {CataPro \&\\RealKcat}
+      child [grow=220, level distance=3.0cm] { node {CataPro\\Fingerprints} }
+      child [grow=188] { node {RealKcat\\GBDT 27k} }
+    }
+  }
+  %% ---- Branch 5: Kinetics Databases ----
+  child [concept color=brDB, grow=270] {
+    node (db) {Kinetics\\Databases}
+    child [grow=292] {
+      node (brenda) {BRENDA}
+      child [grow=310] { node {90k\\Enzymes} }
+      child [grow=278] { node {13k\\Organisms} }
+    }
+    child [grow=270] {
+      node {SABIO\--RK}
+      child [grow=288, level distance=3.0cm] { node {Rate\\Laws} }
+      child [grow=255] { node {Assay\\Metadata} }
+    }
+    child [grow=248] {
+      node {Curated\\ML Sets}
+      child [grow=265, level distance=3.0cm] { node {KinHub\\27{,}176} }
+      child [grow=232] { node {SKiD\\13{,}654} }
+    }
+  }
+  %% ---- Branch 6: Protein Language Models ----
+  child [concept color=brPLM, grow=315] {
+    node (plm) {Protein\\Language\\Models}
+    child [grow=337] {
+      node (esm2) {ESM\--2}
+      child [grow=355] { node {33 Layers\\1280\--dim} }
+      child [grow=322] { node {650M\\Params} }
+    }
+    child [grow=315] {
+      node (prott5) {ProtT5\\XL\--U50}
+      child [grow=332, level distance=3.0cm] { node {T5\\Encoder} }
+      child [grow=300] { node {UniRef50\\Pre\--train} }
+    }
+    child [grow=293] {
+      node {PLM\\Usage}
+      child [grow=310, level distance=3.0cm] { node {Transfer\\Learning} }
+      child [grow=278] { node {Layer\\Selection} }
+    }
+  }
+  %% ---- Branch 7: Substrate Encoding ----
+  child [concept color=brSubstr, grow=0] {
+    node (substr) {Substrate\\Encoding}
+    child [grow=22] {
+      node {SMILES\\Transform.}
+      child [grow=40] { node {Auto\-encoder\\Pre\--train} }
+      child [grow=8] { node {Latent\\Repr.} }
+    }
+    child [grow=0] {
+      node (fp) {Finger\-prints}
+      child [grow=18, level distance=3.0cm] { node {ECFP4\\Radius 2} }
+      child [grow=345] { node {Concat\\Features} }
+    }
+    child [grow=338] {
+      node {Molecular\\Graphs}
+      child [grow=355, level distance=3.0cm] { node {Atom\--Bond\\Graphs} }
+      child [grow=322] { node (dmpnn) {D\--MPNN\\Encoding} }
+    }
+  }
+  %% ---- Branch 8: Architecture Patterns ----
+  child [concept color=brArch, grow=45] {
+    node (arch) {Archi\-tecture\\Patterns}
+    child [grow=67] {
+      node {GNN\\Variants}
+      child [grow=85] { node {Message\\Passing} }
+      child [grow=52] { node {Cross\--\\Attention} }
+    }
+    child [grow=45] {
+      node {Trans\-former\\Patterns}
+      child [grow=62, level distance=3.0cm] { node {Self\--\\Attention} }
+      child [grow=30] { node {Pre\--trained\\Encoders} }
+    }
+    child [grow=23] {
+      node {Fusion\\Methods}
+      child [grow=40, level distance=3.0cm] { node {Late\\Fusion} }
+      child [grow=8] { node {KAN\\Networks} }
+    }
+  }
+;
+\end{scope}
+
+%% ---- Cross-branch connections ----
+\begin{pgfonlayer}{background}
+  % UniKP encoders feed from PLMs
+  \draw [dashed, brUniKP!60, line width=0.7pt, shorten >=6pt, shorten <=6pt]
+    (unikpenc) to[bend left=20] (prott5);
+  % CatPred uses E-GNN from architecture patterns
+  \draw [dashed, brCatPred!60, line width=0.7pt, shorten >=6pt, shorten <=6pt]
+    (egnn) to[bend right=20] (se3);
+  % CatPred-DB sources from BRENDA
+  \draw [dashed, brDB!60, line width=0.7pt, shorten >=6pt, shorten <=6pt]
+    (brenda) to[bend left=25] (catpreddb);
+  % D-MPNN used by CatPred architecture
+  \draw [dashed, brSubstr!60, line width=0.7pt, shorten >=6pt, shorten <=6pt]
+    (dmpnn) to[bend right=30] (catpred);
+  % ESM-2 enables TurNuP
+  \draw [dashed, brPLM!60, line width=0.7pt, shorten >=6pt, shorten <=6pt]
+    (esm2) to[bend right=30] (turnup);
+\end{pgfonlayer}
+
+\end{tikzpicture}
+\end{document}

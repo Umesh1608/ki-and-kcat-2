@@ -1,0 +1,391 @@
+% Compile with: pdflatex research_document.tex && bibtex research_document && pdflatex research_document.tex && pdflatex research_document.tex
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage{natbib}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{longtable}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!70!black,
+  citecolor=green!50!black,
+  urlcolor=blue!60!black
+}
+
+\title{Machine Learning and Deep Learning for Predicting Enzyme Kinetic Parameters ($K_i$ and $k_\mathrm{cat}$): State of the Art, Gaps, and Application to Sugar Chemistry}
+\author{Research Survey --- Generated March 2026}
+\date{}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+
+%% ============================================================
+\section{Executive Summary}
+%% ============================================================
+
+Predicting enzyme kinetic parameters---particularly the inhibition constant $K_i$ and turnover number $k_\mathrm{cat}$---from sequence and structural data has become a central challenge in computational enzymology. Over the past four years, a rapid succession of machine learning (ML) and deep learning (DL) models has moved the field from coarse heuristic estimates to quantitative predictions with $R^2$ values exceeding 0.65 on curated benchmarks. Key enablers include pre-trained protein language models (ESM-2, ProtT5), graph neural networks operating on molecular graphs, and comprehensive databases such as BRENDA, SABIO-RK, and the recently assembled CatPred-DB (76{,}300 entries spanning $k_\mathrm{cat}$, $K_m$, and $K_i$). Despite these advances, critical gaps persist: data scarcity for underrepresented enzyme families, train/test data leakage inflating reported metrics, poor generalization to low-sequence-similarity enzymes, and limited interpretability of black-box architectures. These gaps are especially pronounced for carbohydrate-active enzymes (CAZymes) relevant to sugar chemistry---glycoside hydrolases and glycosyltransferases---where kinetic data is sparse and substrate representations (cyclic sugars, glycosidic linkages) are poorly captured by standard SMILES encodings. This document surveys the landscape of prediction models, data resources, feature representations, architectures, known limitations, improvement strategies, and domain-specific considerations for applying these methods to enzymes and proteins involved in sugar chemistry.
+
+%% ============================================================
+\section{Prediction Models}
+\label{sec:models}
+%% ============================================================
+
+\subsection{Early Models: DLKcat and TurNuP}
+
+\textbf{DLKcat} (Li et al., 2022, \textit{Nature Catalysis}) was among the first end-to-end deep learning models for genome-scale $k_\mathrm{cat}$ prediction. It represents enzymes as amino-acid sequences processed by a convolutional neural network (CNN) and substrates as molecular graphs processed by a graph neural network (GNN). Trained on $\sim$16{,}000 entries from BRENDA and SABIO-RK, DLKcat achieved an $R^2$ of $\sim$0.44 on held-out test data. Its primary contribution was demonstrating that ML-predicted $k_\mathrm{cat}$ values could improve enzyme-constrained genome-scale metabolic models (ecGEMs), yielding more accurate phenotype predictions for \textit{E.~coli} and yeast. However, DLKcat exhibits reduced performance for enzymes lacking close homologues in the training set ($R^2 < 0.33$ at $<$40\% sequence identity).
+
+\textbf{TurNuP} (Kroll et al., 2023) took a different approach, employing ESM-1b protein embeddings and RDKit reaction fingerprints fed into a gradient-boosted tree (XGBoost). By excluding mutant enzymes from training and focusing on natural wild-type sequences, TurNuP improved generalization for enzymes with low sequence similarity ($R^2 = 0.33$ at $<$40\% identity, outperforming DLKcat in this regime). Its lightweight architecture made it significantly faster at inference time, though it is limited to $k_\mathrm{cat}$ only.
+
+\subsection{UniKP: Unified Kinetic Parameter Prediction}
+
+\textbf{UniKP} (Yu et al., 2023, \textit{Nature Communications}) introduced a unified two-layer framework predicting $k_\mathrm{cat}$, $K_m$, and $K_i$ from a single architecture. Enzyme sequences are encoded by ProtT5-XL-U50 embeddings, and substrates by a pre-trained SMILES Transformer. These concatenated representations are fed into a downstream model combining linear layers and gradient-boosted trees. UniKP achieved $R^2 = 0.68$ for $k_\mathrm{cat}$ on its test set---a 20\% improvement over DLKcat---and 13\% higher Pearson correlation on mutant enzyme data. It also incorporates pH and temperature as environmental variables, improving predictions under non-standard assay conditions.
+
+\subsection{Latest Models (2025)}
+
+\textbf{CatPred} (Boorla \& Maranas, 2025, \textit{Nature Communications}) is the most comprehensive framework to date, offering prediction of all three kinetic parameters ($k_\mathrm{cat}$, $K_m$, $K_i$) with query-specific uncertainty estimates. It explores diverse learning architectures and feature representations, including pre-trained protein language models, 3D structural features from AlphaFold, and multiple substrate encodings. Trained on CatPred-DB (23{,}197 $k_\mathrm{cat}$, 41{,}174 $K_m$, 11{,}929 $K_i$ entries), it expands the enzyme sequence space by 60\% compared to prior ML datasets. CatPred uses probabilistic regression to decompose prediction uncertainty into aleatoric (data noise) and epistemic (model uncertainty) components.
+
+\textbf{KcatNet} (2025, \textit{bioRxiv}) is a geometric deep learning framework for genome-wide $k_\mathrm{cat}$ prediction. It leverages paired enzyme sequence and substrate representations with SE(3)-equivariant graph neural networks. KcatNet consistently outperforms DLKcat, reducing RMSE in 16 of 22 growth conditions across four yeast species, and shows strong generalization to dissimilar enzymes.
+
+\textbf{DEKP} (2025, \textit{Briefings in Bioinformatics}) integrates protein sequences, predicted 3D structures, and substrate SMILES through a graph Transformer. Protein sequences are encoded with ProtT5, structures are represented as spatial graphs processed by a GNN, and substrates use the SMILES Transformer. DEKP achieves state-of-the-art accuracy for both $k_\mathrm{cat}$ and $K_m$.
+
+\textbf{CataPro} (2025, \textit{Nature Communications}) predicts $k_\mathrm{cat}$, $K_m$, and catalytic efficiency ($k_\mathrm{cat}/K_m$) using pre-trained models and molecular fingerprints, with enhanced generalization on unbiased datasets.
+
+\textbf{RealKcat} (2025, \textit{bioRxiv}) uses optimized gradient-boosted decision trees trained on KinHub-27k (27{,}176 curated entries) with 89\% test accuracy for $k_\mathrm{cat}$ and 85\% for $K_m$, demonstrating tolerance to mutation-driven variability.
+
+\textbf{NNKcat} (2025, \textit{Briefings in Bioinformatics}) is a deep neural network integrating protein sequence and substrate structure with enhanced handling of data imbalance across orders-of-magnitude variation in $k_\mathrm{cat}$ values.
+
+\begin{table}[htbp]
+\centering
+\caption{Comparison of key enzyme kinetic prediction models.}
+\label{tab:models}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+\textbf{Model} & \textbf{Year} & \textbf{Parameters} & \textbf{$R^2$ ($k_\mathrm{cat}$)} & \textbf{$K_i$?} & \textbf{Uncertainty} \\
+\midrule
+DLKcat & 2022 & CNN+GNN & 0.44 & No & No \\
+TurNuP & 2023 & XGBoost+ESM-1b & 0.33$^*$ & No & No \\
+UniKP & 2023 & ProtT5+SMILES-TF & 0.68 & Yes & No \\
+CatPred & 2025 & Multi-arch & --- & Yes & Yes \\
+KcatNet & 2025 & SE(3)-GNN & $>$0.44 & No & No \\
+DEKP & 2025 & Graph-TF+GNN & SOTA & No & No \\
+RealKcat & 2025 & GBDT & 0.89$^\dagger$ & No & No \\
+\bottomrule
+\multicolumn{6}{l}{\footnotesize $^*$At $<$40\% seq identity. $^\dagger$Test accuracy metric, not $R^2$.}
+\end{tabular}
+\end{table}
+
+%% ============================================================
+\section{Data Sources and Databases}
+\label{sec:data}
+%% ============================================================
+
+\subsection{BRENDA}
+
+BRENDA (Braunschweig Enzyme Database) is the most comprehensive repository of experimental enzyme functional data, curated from over 100{,}000 literature references. It provides kinetic parameters ($k_\mathrm{cat}$, $K_m$, $K_i$), EC classification numbers, source organisms, substrate specificity, and assay conditions. BRENDA's strength lies in its breadth; its weakness is heterogeneity---values are reported under varied experimental conditions, making cross-study comparison challenging.
+
+\subsection{SABIO-RK}
+
+SABIO-RK (System for the Analysis of Biochemical Pathways -- Reaction Kinetics) is centered on biochemical reactions rather than enzymes. It provides rate laws, kinetic constants, and detailed experimental conditions (pH, temperature, buffer composition, ionic strength). The reaction-centric organization makes it valuable for metabolic modeling, where kinetic parameters must be mapped to specific reaction mechanisms.
+
+\subsection{ML-Curated Datasets}
+
+\textbf{CatPred-DB} (Boorla \& Maranas, 2025) integrates entries from BRENDA and SABIO-RK, mapping them to UniProt IDs and AlphaFold-predicted 3D structures. It contains 23{,}197 $k_\mathrm{cat}$, 41{,}174 $K_m$, and 11{,}929 $K_i$ entries---expanding the enzyme sequence space by up to 60\% compared to prior ML kinetic datasets. Critically, it provides standardized enzyme-substrate pair identifiers that facilitate model training and evaluation.
+
+\textbf{KinHub-27k} (RealKcat, 2025) is a rigorously curated dataset of 27{,}176 experimentally reported enzyme--substrate entries, consolidated from BRENDA, SABIO-RK, and UniProt, and verified across 2{,}158 primary literature sources. Its curation process emphasizes removing duplicates, reconciling conflicting values, and ensuring traceability to original publications.
+
+\textbf{SKiD} (Structure-oriented Kinetic Database, 2025) integrates $k_\mathrm{cat}$ and $K_m$ with corresponding 3D structure data for 13{,}654 enzyme--substrate pairs spanning all six EC classes, enabling structure-aware kinetic prediction.
+
+\subsection{Data Limitations}
+
+Despite these resources, the available kinetic data represents only a tiny fraction of enzymatic reactions occurring in nature. Coverage is heavily biased toward well-studied organisms (\textit{E.~coli}, \textit{S.~cerevisiae}, human) and model substrates. Carbohydrate-active enzymes are significantly underrepresented, with fewer than 3\% of BRENDA entries corresponding to CAZyme families.
+
+%% ============================================================
+\section{Feature Engineering and Representations}
+\label{sec:features}
+%% ============================================================
+
+\subsection{Protein Language Models}
+
+Pre-trained protein language models (pLMs) have become the dominant approach for encoding enzyme sequences. These models are trained in an unsupervised manner on large protein sequence databases to predict masked amino acids, producing embeddings that capture evolutionary, structural, and functional information.
+
+\textbf{ESM-2} (Lin et al., 2023) uses a 33-layer transformer encoder with $\sim$650 million parameters, trained on $\sim$50 million sequences from UniRef50. Its per-residue embeddings capture both local sequence motifs and long-range structural contacts. ESM-2 embeddings have been adopted by DEKP, KcatNet, and other recent models.
+
+\textbf{ProtT5-XL-U50} (Elnaggar et al., 2022, ProtTrans) is a T5-based autoencoder pre-trained on UniRef50. Features from the final encoder layer provide protein-level representations. ProtT5 embeddings are used by UniKP, EF-UniKP, and CataPro, where they are concatenated with substrate features.
+
+\textbf{ESM-1b} (Rives et al., 2021) preceded ESM-2 and is used by TurNuP. While slightly less performant than ESM-2, it provides a good balance of representation quality and computational cost.
+
+\subsection{Substrate Representations}
+
+\textbf{SMILES strings} remain the most common substrate representation. Models like UniKP use a pre-trained SMILES Transformer to convert SMILES into fixed-dimensional embeddings. However, SMILES has known limitations for carbohydrate substrates: cyclic ring structures, anomeric configurations ($\alpha$/$\beta$), and branched oligosaccharides are difficult to represent unambiguously.
+
+\textbf{Morgan fingerprints} (Extended Connectivity Fingerprints, ECFP) encode local chemical neighborhoods as binary or count vectors. Used by CataPro and RealKcat, they capture substructural features but lose 3D stereochemical information relevant to sugar chemistry.
+
+\textbf{Molecular graphs} processed by GNNs represent atoms as nodes and bonds as edges, preserving topological information. DLKcat and DEKP use this approach, with graph attention or message-passing layers learning substrate representations end-to-end.
+
+\subsection{3D Structural Features}
+
+The advent of AlphaFold has made high-confidence 3D structures available for virtually all enzymes. DEKP and KcatNet exploit AlphaFold-predicted structures, encoding them as spatial graphs where residues are nodes and spatial proximity defines edges. Active-site geometry, binding-pocket volume, and catalytic residue arrangement are encoded as geometric features. SE(3)-equivariant neural networks process these representations while maintaining invariance to rotation and translation.
+
+\subsection{Environmental Variables}
+
+Enzyme kinetics are strongly influenced by assay conditions. UniKP, EF-UniKP, and CatPred incorporate pH and temperature as additional features, improving predictions for enzymes characterized under non-standard conditions. This is particularly relevant for thermophilic CAZymes used in industrial bioprocessing, which often operate at extreme pH and temperature.
+
+%% ============================================================
+\section{Deep Learning Architectures}
+\label{sec:architectures}
+%% ============================================================
+
+\subsection{Graph Neural Networks}
+
+GNNs have become the architecture of choice for modeling both enzyme structures and substrate molecules. Key variants include:
+
+\begin{itemize}[nosep]
+  \item \textbf{SE(3)-equivariant GNNs} (KcatNet, EZSpecificity): Maintain invariance to 3D rotations and translations, enabling direct learning from atomic coordinates without manual feature engineering. EZSpecificity achieved 91.7\% accuracy in substrate identification with 8 halogenases and 78 substrates.
+  \item \textbf{Cross-attention GNNs}: Enable dynamic, context-sensitive communication between enzyme and substrate graph representations. The attention mechanism allows the model to focus on relevant binding-site residues when processing a specific substrate.
+  \item \textbf{Message-passing neural networks} (MPNNs): Used in DLKcat and DEKP for substrate graph encoding, where node features are iteratively updated by aggregating information from neighboring atoms.
+\end{itemize}
+
+\subsection{Transformers and Attention Mechanisms}
+
+Transformer architectures dominate at the sequence encoding level through pre-trained protein and SMILES language models. Beyond pre-training, self-attention layers in downstream prediction heads enable the model to weight different sequence regions according to their relevance for kinetics. ProKcat integrates ESM-2 encodings with an attention module to enhance enzyme--substrate interactions, combining attention-weighted outputs with molecular fingerprints.
+
+\subsection{Multimodal Fusion}
+
+State-of-the-art models increasingly fuse multiple modalities:
+\begin{itemize}[nosep]
+  \item \textbf{Late fusion} (MMKcat): Independent modality-specific encoders for SMILES, protein sequences, and protein graphs, with outputs concatenated before a final prediction head.
+  \item \textbf{Attention-weighted fusion} (ProKcat, DEKP): Cross-modal attention mechanisms learn which features from each modality are most informative for a given prediction.
+  \item \textbf{Kolmogorov--Arnold Networks} (ProKcat): An alternative to multilayer perceptrons for combining multi-modal features, using learnable activation functions on edges.
+\end{itemize}
+
+\subsection{Gradient-Boosted Trees}
+
+Not all successful models use deep learning. TurNuP and RealKcat achieve competitive performance with gradient-boosted trees (XGBoost, LightGBM) operating on pre-computed features (pLM embeddings, fingerprints). RealKcat was identified through a grid search over 10 model architectures and 25{,}671 hyperparameter combinations. These models are faster to train, more interpretable via feature importance, and less prone to overfitting on small datasets.
+
+%% ============================================================
+\section{Current Gaps and Limitations}
+\label{sec:gaps}
+%% ============================================================
+
+\subsection{Data Scarcity}
+
+The available enzyme kinetic data represents the ``tip of the iceberg'' of nature's enzymatic reactions. As of 2025, CatPred-DB contains $\sim$76{,}000 entries---tiny compared to the estimated millions of enzyme--substrate pairs in the biosphere. This scarcity is compounded by:
+
+\begin{itemize}[nosep]
+  \item \textbf{Taxonomic bias}: Over 60\% of entries come from fewer than 10 model organisms.
+  \item \textbf{EC class imbalance}: Oxidoreductases and transferases are overrepresented; lyases and isomerases are scarce.
+  \item \textbf{Substrate bias}: Simple, commercially available substrates dominate; complex natural substrates (oligosaccharides, glycolipids) are rare.
+  \item \textbf{Condition variability}: The same enzyme--substrate pair may have $k_\mathrm{cat}$ values varying by 10-fold across studies due to different assay conditions.
+\end{itemize}
+
+\subsection{Poor Generalization}
+
+Models exhibit dramatically reduced performance on enzymes dissimilar to their training data. DLKcat's $R^2$ drops from 0.44 to below 0.33 at $<$40\% sequence identity to the nearest training example. This ``extrapolation gap'' is especially problematic for:
+
+\begin{itemize}[nosep]
+  \item Novel enzyme families with few characterized members.
+  \item Enzymes from extremophilic or uncultured organisms.
+  \item Engineered variants with multiple mutations far from natural evolutionary trajectories.
+\end{itemize}
+
+\subsection{Data Leakage and Evaluation Bias}
+
+A critical methodological concern: most studies randomly split enzyme--substrate pairs into training and test sets. This leads to data leakage when highly similar enzymes (or the same enzyme with different substrates) appear in both sets. Random splits can inflate $R^2$ by 20--40\% compared to sequence-similarity-based splits. Few studies report performance on strictly held-out enzyme families, making cross-study comparisons unreliable.
+
+\subsection{Interpretability}
+
+Current models function largely as black boxes. While gradient-boosted trees offer feature importance, deep learning models provide limited insight into \textit{why} a particular $k_\mathrm{cat}$ or $K_i$ value is predicted. This limits their utility for:
+
+\begin{itemize}[nosep]
+  \item Guiding rational enzyme engineering (which residues to mutate).
+  \item Understanding catalytic mechanisms.
+  \item Building trust for regulatory or clinical applications.
+\end{itemize}
+
+Recent work on attention visualization and SHAP analysis provides partial interpretability, but a mechanistic understanding of predictions remains elusive.
+
+%% ============================================================
+\section{Improvement Strategies}
+\label{sec:improvements}
+%% ============================================================
+
+\subsection{Transfer Learning and Domain Adaptation}
+
+Pre-trained protein language models (ESM-2, ProtT5) already perform implicit transfer learning by encoding evolutionary information learned from millions of sequences. Explicit domain adaptation---fine-tuning pre-trained models on kinetic data from a target enzyme family---can further improve predictions for underrepresented classes. Few-shot learning approaches, where models learn from 5--20 labeled examples per enzyme family, are an active research direction, though no enzyme-kinetics-specific few-shot method has been published as of early 2026.
+
+\subsection{Uncertainty Quantification}
+
+Reliable confidence estimates are essential for deciding when to trust predictions. Key approaches include:
+
+\begin{itemize}[nosep]
+  \item \textbf{CatPred}'s probabilistic regression decomposes uncertainty into aleatoric (inherent data noise, $\sim$0.5 log units for $k_\mathrm{cat}$) and epistemic (model uncertainty, high for out-of-distribution inputs).
+  \item \textbf{ENKIE} uses hierarchical Bayesian multilevel models to predict $k_\mathrm{cat}$ with calibrated confidence intervals, achieving well-calibrated coverage probabilities.
+  \item \textbf{Ensemble methods}: Training multiple models with different random seeds and reporting prediction variance. Simple but effective for flagging unreliable predictions.
+  \item \textbf{Bayesian integration with metabolic models}: Deep learning predictions serve as prior $k_\mathrm{cat}$ distributions (mean = prediction, variance = RMSE) in Bayesian genome-scale modeling frameworks.
+\end{itemize}
+
+\subsection{Data Augmentation and Active Learning}
+
+Strategies to address data scarcity:
+
+\begin{itemize}[nosep]
+  \item \textbf{Synthetic data generation}: Using physics-based simulations (QM/MM, molecular dynamics) to generate approximate kinetic parameters for training.
+  \item \textbf{Data augmentation}: Sequence-level augmentations (homologous sequences, conservative substitutions) to expand training sets.
+  \item \textbf{Active learning}: Iteratively selecting the most informative enzyme--substrate pairs for experimental characterization, guided by model uncertainty. This is particularly relevant for CAZymes, where targeted experiments could maximally reduce epistemic uncertainty.
+  \item \textbf{Multi-task learning}: Jointly predicting $k_\mathrm{cat}$, $K_m$, and $K_i$ to exploit correlations between parameters and effectively increase training data per task.
+\end{itemize}
+
+\subsection{Improved Evaluation Frameworks}
+
+Addressing data leakage requires:
+
+\begin{itemize}[nosep]
+  \item \textbf{Sequence-similarity-based splits}: Splitting data such that no test enzyme has $>$30--40\% identity to any training enzyme (as adopted by CataPro and RealKcat).
+  \item \textbf{Temporal splits}: Training on data published before a cutoff date and testing on subsequent publications.
+  \item \textbf{EC-class holdout}: Holding out entire EC sub-classes for testing, evaluating true cross-family generalization.
+  \item \textbf{Standardized benchmarks}: Community-agreed test sets (analogous to CASP for structure prediction) would enable fair model comparison.
+\end{itemize}
+
+%% ============================================================
+\section{Application to Sugar Chemistry Domain}
+\label{sec:sugar}
+%% ============================================================
+
+\subsection{Carbohydrate-Active Enzymes (CAZymes)}
+
+The CAZy database classifies carbohydrate-active enzymes into families based on sequence similarity:
+
+\begin{itemize}[nosep]
+  \item \textbf{Glycoside Hydrolases (GHs)}: Catalyze hydrolysis of glycosidic bonds. Over 170 GH families with diverse specificities for glucose, xylose, mannose, and other sugars. Key industrial targets include cellulases (GH5, GH7, GH48), amylases (GH13), and xylanases (GH10, GH11).
+  \item \textbf{Glycosyltransferases (GTs)}: Catalyze formation of glycosidic bonds. Over 110 GT families. GT1 (UDP-glycosyltransferases) are relevant for drug metabolism and natural product biosynthesis. GT-Predict achieved $\sim$90\% donor specificity prediction accuracy using sequence-based ML.
+  \item \textbf{Polysaccharide Lyases (PLs)} and \textbf{Carbohydrate Esterases (CEs)}: Smaller families with specialized roles in polysaccharide degradation.
+\end{itemize}
+
+The ez-CAZy reference database (2025, \textit{Scientific Reports}) links glycoside hydrolase sequences to experimentally determined enzymatic activities, providing a structured resource for ML training.
+
+\subsection{Carbohydrate Substrate Challenges}
+
+Applying existing kinetic prediction models to sugar chemistry faces unique challenges:
+
+\begin{itemize}[nosep]
+  \item \textbf{Ring complexity}: Monosaccharides exist as pyranose (6-membered) or furanose (5-membered) rings, with multiple chiral centers and anomeric configurations. Standard SMILES strings can represent these structures but encode the same sugar in multiple ways, creating representation ambiguity.
+  \item \textbf{Glycosidic bond diversity}: The linkage position (1$\to$2, 1$\to$3, 1$\to$4, 1$\to$6) and stereochemistry ($\alpha$/$\beta$) of glycosidic bonds create enormous substrate diversity from a small set of monosaccharide building blocks.
+  \item \textbf{Oligosaccharide branching}: Beyond disaccharides, branched oligosaccharides require graph-based representations that capture both the topology and stereochemistry of the glycan tree.
+  \item \textbf{Sparse kinetic data}: CAZyme kinetic parameters are significantly underrepresented in BRENDA and SABIO-RK. Many GH and GT families have fewer than 10 $k_\mathrm{cat}$ measurements in public databases.
+\end{itemize}
+
+\subsection{Domain Adaptation Strategies for CAZymes}
+
+To apply general-purpose kinetic prediction models to sugar chemistry:
+
+\begin{enumerate}[nosep]
+  \item \textbf{CAZyme-specific pre-training}: Fine-tune protein language models on CAZyme sequences from the CAZy database ($>$1 million sequences) before kinetic prediction, encoding family-specific evolutionary features.
+  \item \textbf{Carbohydrate-aware molecular representations}: Use specialized encodings such as SNFG (Symbol Nomenclature for Glycans) or GlycoCT linear notation instead of generic SMILES. Alternatively, train molecular graph encoders specifically on carbohydrate structures.
+  \item \textbf{Transfer from related tasks}: Pre-train on abundant CAZyme classification data (EC number, substrate specificity) and transfer to the scarce kinetic prediction task.
+  \item \textbf{Hybrid QM/MM + ML}: Use quantum-mechanical calculations of transition-state energies for representative CAZyme reactions as physics-informed features or auxiliary training targets.
+\end{enumerate}
+
+\subsection{Applications}
+
+\begin{itemize}[nosep]
+  \item \textbf{Biofuel enzymes}: Cellulases and hemicellulases for lignocellulosic biomass conversion. Accurate $k_\mathrm{cat}$ prediction enables selection and engineering of optimal enzyme cocktails for saccharification.
+  \item \textbf{Drug glycosylation}: Glycosyltransferases that attach sugar moieties to drug molecules, modifying pharmacokinetics and bioactivity. Predicting GT kinetics can guide the design of glycosylation cascades for drug manufacturing.
+  \item \textbf{Food and nutrition}: Amylases, invertases, and other sugar-processing enzymes in food biotechnology. Kinetic predictions can optimize enzyme dosing and process conditions.
+  \item \textbf{Metabolic engineering}: Predicting CAZyme kinetics enables more accurate enzyme-constrained metabolic models for engineered microorganisms producing sugar-derived chemicals.
+\end{itemize}
+
+%% ============================================================
+\section{Cross-cutting Connections}
+\label{sec:crosscutting}
+%% ============================================================
+
+Several important relationships link different branches of this landscape:
+
+\begin{enumerate}[nosep]
+  \item \textbf{Pre-trained models bridge features and architectures}: Protein language models (Section~\ref{sec:features}) are simultaneously a feature engineering choice and an architectural decision. UniKP's use of ProtT5 embeddings illustrates how pre-training on evolutionary data (feature side) enables transfer learning (improvement side) with relatively simple downstream architectures.
+
+  \item \textbf{Databases constrain model quality}: CatPred-DB's 60\% expansion of the enzyme sequence space directly enabled CatPred's improved $K_i$ prediction. The scarcity of CAZyme kinetic data (Section~\ref{sec:sugar}) is the primary bottleneck for applying these models to sugar chemistry---not architectural limitations.
+
+  \item \textbf{AlphaFold enables structure-based architectures}: The availability of high-confidence 3D structures from AlphaFold2/3 made SE(3)-equivariant GNNs (KcatNet, DEKP) practical. Before AlphaFold, structural features were limited to the $<$5\% of enzymes with experimental crystal structures.
+
+  \item \textbf{Data scarcity motivates transfer learning}: The ``tip of the iceberg'' data problem (Section~\ref{sec:gaps}) directly motivates transfer learning and few-shot methods (Section~\ref{sec:improvements}). For CAZymes specifically, domain adaptation from general kinetic models to sugar-chemistry enzymes may be the most practical path forward.
+
+  \item \textbf{Generalization gaps impact domain applicability}: The poor generalization to low-similarity enzymes (Section~\ref{sec:gaps}) is the central barrier to applying these models to underrepresented CAZyme families (Section~\ref{sec:sugar}). Similarity-based evaluation splits (Section~\ref{sec:improvements}) are essential for honestly assessing whether a model can generalize to novel CAZyme families.
+\end{enumerate}
+
+%% ============================================================
+\section{Key References and Resources}
+\label{sec:references}
+%% ============================================================
+
+\subsection{Core Papers}
+
+\begin{enumerate}[nosep]
+  \item Li et al., ``Deep learning-based $k_\mathrm{cat}$ prediction enables improved enzyme-constrained model reconstruction,'' \textit{Nature Catalysis}, 2022. \url{https://www.nature.com/articles/s41929-022-00798-z}
+  \item Yu et al., ``UniKP: a unified framework for the prediction of enzyme kinetic parameters,'' \textit{Nature Communications}, 2023. \url{https://www.nature.com/articles/s41467-023-44113-1}
+  \item Boorla \& Maranas, ``CatPred: a comprehensive framework for deep learning in vitro enzyme kinetic parameters,'' \textit{Nature Communications}, 2025. \url{https://www.nature.com/articles/s41467-025-57215-9}
+  \item ``KcatNet: A Geometric Deep Learning Framework for Genome-Wide Prediction of Enzyme Catalytic Efficiency,'' \textit{bioRxiv}, 2025. \url{https://www.biorxiv.org/content/10.1101/2025.03.09.642294v3}
+  \item ``DEKP: a deep learning model for enzyme kinetic parameter prediction,'' \textit{Briefings in Bioinformatics}, 2025. \url{https://academic.oup.com/bib/article/26/2/bbaf187/8119324}
+  \item ``CataPro: Robust enzyme discovery and engineering with deep learning,'' \textit{Nature Communications}, 2025. \url{https://www.nature.com/articles/s41467-025-58038-4}
+  \item ``RealKcat: Robust Prediction of Enzyme Variant Kinetics,'' \textit{bioRxiv}, 2025. \url{https://www.biorxiv.org/content/10.1101/2025.02.10.637555v2}
+  \item ``NNKcat: deep neural network to predict catalytic constants,'' \textit{Briefings in Bioinformatics}, 2025. \url{https://academic.oup.com/bib/article/26/3/bbaf212/8131740}
+  \item ``Advances in Machine Learning Models for Predicting Enzyme Kinetic Parameters,'' \textit{J.~Chem.~Inf.~Model.}, 2025. \url{https://pubs.acs.org/doi/full/10.1021/acs.jcim.5c02428}
+  \item ``Enzyme specificity prediction using cross-attention graph neural networks,'' \textit{Nature}, 2025. \url{https://www.nature.com/articles/s41586-025-09697-2}
+\end{enumerate}
+
+\subsection{Databases}
+
+\begin{itemize}[nosep]
+  \item BRENDA: \url{https://www.brenda-enzymes.org/}
+  \item SABIO-RK: \url{http://sabiork.h-its.org/}
+  \item CAZy: \url{https://www.cazy.org/}
+  \item CatPred-DB / CatPred code: \url{https://github.com/maranasgroup/CatPred}
+  \item AlphaFold Protein Structure Database: \url{https://alphafold.ebi.ac.uk/}
+\end{itemize}
+
+\subsection{Code Repositories}
+
+\begin{itemize}[nosep]
+  \item CatPred: \url{https://github.com/maranasgroup/CatPred}
+  \item DLKcat: \url{https://github.com/SysBioChalmers/DLKcat}
+  \item UniKP: Referenced in \textit{Nature Communications} supplementary materials.
+  \item ESM-2: \url{https://github.com/facebookresearch/esm}
+  \item ProtTrans: \url{https://github.com/agemagician/ProtTrans}
+\end{itemize}
+
+%% ============================================================
+\section{Conclusion}
+\label{sec:conclusion}
+%% ============================================================
+
+The field of ML/DL-based enzyme kinetic parameter prediction has progressed rapidly from DLKcat's initial demonstration (2022) to comprehensive frameworks like CatPred (2025) that predict $k_\mathrm{cat}$, $K_m$, and $K_i$ with uncertainty estimates. Key trends include:
+
+\begin{enumerate}[nosep]
+  \item \textbf{Convergence on pre-trained representations}: ESM-2 and ProtT5 have become standard enzyme encoders; SMILES Transformers and GNNs handle substrates.
+  \item \textbf{Structure integration}: AlphaFold-predicted structures, processed by SE(3)-equivariant GNNs, consistently improve predictions over sequence-only models.
+  \item \textbf{Rigorous evaluation}: The community is moving toward similarity-based data splits, addressing the data leakage problem that inflated early reported metrics.
+  \item \textbf{Uncertainty awareness}: Probabilistic predictions and Bayesian methods are being integrated, enabling users to know when to trust model outputs.
+\end{enumerate}
+
+\textbf{Open opportunities for sugar chemistry:}
+
+\begin{itemize}[nosep]
+  \item \textbf{CAZyme-specific training data}: Systematic experimental characterization of kinetic parameters across diverse GH and GT families, potentially guided by active learning.
+  \item \textbf{Carbohydrate-aware encodings}: Developing molecular representations that properly capture the stereochemistry, ring conformations, and branching patterns of sugar substrates.
+  \item \textbf{Domain-adapted models}: Fine-tuning general kinetic prediction models on CAZyme data, leveraging transfer learning to overcome data scarcity.
+  \item \textbf{Integration with metabolic models}: Using predicted CAZyme kinetics in enzyme-constrained genome-scale models for metabolic engineering of sugar-processing pathways.
+  \item \textbf{Benchmarking}: Establishing a CAZyme-specific benchmark dataset with held-out enzyme families to honestly evaluate model generalization in this domain.
+\end{itemize}
+
+The combination of expanding databases, improving model architectures, and domain-specific adaptations positions the field to make $K_i$ and $k_\mathrm{cat}$ prediction a practical tool for enzyme engineering and metabolic design in sugar chemistry and beyond.
+
+\end{document}
