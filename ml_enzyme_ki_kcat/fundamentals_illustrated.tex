@@ -1,0 +1,971 @@
+% Compile with: pdflatex fundamentals_illustrated.tex
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=0.9in]{geometry}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{float}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, calc, decorations.pathmorphing, patterns, backgrounds, fit, chains}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!70!black,
+  urlcolor=blue!60!black
+}
+
+% Custom colors
+\definecolor{protein}{HTML}{1971C2}
+\definecolor{enzyme}{HTML}{2F9E44}
+\definecolor{substrate}{HTML}{E67700}
+\definecolor{sugar}{HTML}{D6336C}
+\definecolor{product}{HTML}{9C36B5}
+\definecolor{cofactor}{HTML}{0CA678}
+\definecolor{bg}{HTML}{F8F9FA}
+\definecolor{accent}{HTML}{E8590C}
+
+\title{\Huge From Amino Acids to Mannitol:\\[6pt]
+\Large A Visual Guide to Proteins, Enzymes, and Sugar Chemistry}
+\author{Illustrated Fundamentals for Beginners}
+\date{}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+
+%% ============================================================
+%% PART I: PROTEINS
+%% ============================================================
+\part{What Are Proteins?}
+
+\section{The Building Blocks: Amino Acids}
+
+Proteins are made of smaller units called \textbf{amino acids}---think of them as Lego bricks. There are \textbf{20 different amino acids}, and by linking them in different orders you can build any protein in nature.
+
+Every amino acid shares the same backbone but has a unique side chain (called the ``R group'') that gives it special properties.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=1.0, every node/.style={font=\small}]
+  % Background
+  \fill[bg, rounded corners=8pt] (-4.5,-3.2) rectangle (6.5,3.5);
+
+  % Title
+  \node[font=\bfseries\large, protein] at (1,3) {General Amino Acid Structure};
+
+  % Central carbon (alpha carbon)
+  \node[circle, draw=black, fill=white, minimum size=1cm, line width=1.5pt, font=\bfseries] (ca) at (0,0) {C$_\alpha$};
+
+  % Amino group (left)
+  \node[rounded corners=4pt, draw=protein, fill=protein!15, minimum height=0.8cm, minimum width=1.8cm, line width=1.2pt, font=\bfseries] (nh2) at (-3,0) {H$_2$N---};
+  \draw[-{Stealth[length=3mm]}, protein, line width=1.5pt] (nh2) -- (ca);
+  \node[protein, font=\scriptsize\itshape, above] at (-1.5,0.15) {Amino Group};
+
+  % Carboxyl group (right)
+  \node[rounded corners=4pt, draw=accent, fill=accent!15, minimum height=0.8cm, minimum width=1.8cm, line width=1.2pt, font=\bfseries] (cooh) at (3,0) {---COOH};
+  \draw[-{Stealth[length=3mm]}, accent, line width=1.5pt] (ca) -- (cooh);
+  \node[accent, font=\scriptsize\itshape, above] at (1.5,0.15) {Carboxyl Group};
+
+  % R group (below)
+  \node[rounded corners=6pt, draw=enzyme, fill=enzyme!15, minimum height=1cm, minimum width=2cm, line width=1.5pt, font=\bfseries\large] (r) at (0,-2.2) {R};
+  \draw[-{Stealth[length=3mm]}, enzyme, line width=1.5pt] (ca) -- (r);
+  \node[enzyme, font=\scriptsize\itshape, right] at (0.6,-1.1) {Side Chain};
+  \node[enzyme, font=\scriptsize, right] at (0.6,-1.5) {(unique for each};
+  \node[enzyme, font=\scriptsize, right] at (0.6,-1.85) {of 20 amino acids)};
+
+  % H (above)
+  \node[circle, draw=gray, fill=gray!10, minimum size=0.6cm, font=\bfseries] (h) at (0,1.8) {H};
+  \draw[gray, line width=1.2pt] (ca) -- (h);
+
+  % Annotation
+  \node[draw=gray!50, fill=white, rounded corners=3pt, font=\scriptsize, text width=3.5cm, align=center] at (5,2) {The $\alpha$-carbon is the\\central hub connecting\\all four groups};
+\end{tikzpicture}
+\caption{Every amino acid has the same core: an amino group (NH$_2$), a carboxyl group (COOH), a hydrogen (H), and a unique side chain (R), all attached to a central $\alpha$-carbon.}
+\label{fig:aminoacid}
+\end{figure}
+
+\subsection{Types of Amino Acids}
+
+The 20 amino acids fall into categories based on their R-group properties:
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  box/.style={rounded corners=6pt, minimum width=3.5cm, minimum height=0.7cm, font=\small\bfseries, text=white, align=center},
+  arr/.style={-{Stealth[length=2mm]}, line width=1pt},
+  exm/.style={font=\scriptsize, text=gray!80!black}
+]
+  \fill[bg, rounded corners=8pt] (-5.5,-4.2) rectangle (5.5,2.5);
+  \node[font=\bfseries\large, protein] at (0,2) {Amino Acid Categories};
+
+  % Nonpolar
+  \node[box, fill=protein] (np) at (-2.5, 0.8) {Nonpolar};
+  \node[exm, right=2pt] at (np.east) {Ala, Val, Leu, Ile, Pro, Phe, Trp, Met};
+
+  % Polar uncharged
+  \node[box, fill=enzyme] (pu) at (-2.5, -0.2) {Polar Uncharged};
+  \node[exm, right=2pt] at (pu.east) {Ser, Thr, Cys, Tyr, Asn, Gln};
+
+  % Positively charged
+  \node[box, fill=accent] (pc) at (-2.5, -1.2) {Positively Charged};
+  \node[exm, right=2pt] at (pc.east) {Lys, Arg, His};
+
+  % Negatively charged
+  \node[box, fill=sugar] (nc) at (-2.5, -2.2) {Negatively Charged};
+  \node[exm, right=2pt] at (nc.east) {Asp, Glu};
+
+  % Special
+  \node[box, fill=product] (sp) at (-2.5, -3.2) {Special};
+  \node[exm, right=2pt] at (sp.east) {Gly (smallest), Pro (rigid ring)};
+
+\end{tikzpicture}
+\caption{The 20 amino acids grouped by their side-chain properties. These properties determine how the protein folds and functions.}
+\label{fig:aacategories}
+\end{figure}
+
+\section{How Amino Acids Link Together: The Peptide Bond}
+
+Amino acids connect end-to-end through a \textbf{peptide bond}---a covalent bond formed when the carboxyl group of one amino acid reacts with the amino group of the next, releasing a water molecule (H$_2$O). This is called a \textbf{condensation reaction}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.9, every node/.style={font=\small}]
+  \fill[bg, rounded corners=8pt] (-6.5,-2.5) rectangle (8,3.5);
+  \node[font=\bfseries\large, protein] at (0.75,3) {Peptide Bond Formation};
+
+  % Amino acid 1
+  \node[rounded corners=4pt, draw=protein, fill=protein!10, minimum height=1.2cm, minimum width=1.4cm, line width=1pt] (aa1r) at (-5,0.5) {R$_1$};
+  \node[font=\bfseries] at (-3.5,0.5) {---C---};
+  \node[rounded corners=3pt, draw=accent, fill=accent!15, minimum width=1.2cm, font=\bfseries] (cooh1) at (-1.8,0.5) {C=O};
+  \node[accent, font=\bfseries] at (-1.8,-0.2) {OH};
+
+  % Plus sign
+  \node[font=\Huge\bfseries, gray] at (-0.5,0.5) {+};
+
+  % Amino acid 2
+  \node[protein, font=\bfseries] (nh2b) at (0.8,0.5) {H};
+  \node[rounded corners=3pt, draw=protein, fill=protein!15, minimum width=1.2cm, font=\bfseries] at (1.8,0.5) {NH};
+  \node[font=\bfseries] at (3.2,0.5) {---C---};
+  \node[rounded corners=4pt, draw=enzyme, fill=enzyme!10, minimum height=1.2cm, minimum width=1.4cm, line width=1pt] (aa2r) at (4.7,0.5) {R$_2$};
+
+  % Arrow down
+  \draw[-{Stealth[length=4mm]}, line width=2pt, gray] (0.75,-0.7) -- (0.75,-1.3);
+
+  % Water released
+  \node[draw=blue!50, fill=blue!10, rounded corners=6pt, font=\bfseries\small, minimum width=1.5cm] at (4.5,-1.7) {+ H$_2$O};
+  \node[font=\scriptsize, blue!60!black] at (4.5,-2.2) {water released};
+
+  % Peptide bond result
+  \node[font=\small] at (-3.5,-1.7) {R$_1$---C---};
+  \node[draw=red!60, fill=red!10, rounded corners=4pt, line width=1.5pt, font=\bfseries, minimum width=2.2cm] (bond) at (-1,-1.7) {C--N};
+  \node[font=\small] at (1.2,-1.7) {---C---R$_2$};
+  \node[red!60!black, font=\scriptsize\bfseries] at (-1,-2.3) {PEPTIDE BOND};
+
+\end{tikzpicture}
+\caption{Two amino acids join by a peptide bond: the OH from one and the H from the other leave as water (H$_2$O). A chain of many amino acids linked this way is called a \textbf{polypeptide}.}
+\label{fig:peptidebond}
+\end{figure}
+
+\section{The Four Levels of Protein Structure}
+
+A protein isn't just a flat chain---it folds into a complex 3D shape. This shape determines what the protein \emph{does}. There are four levels of structure:
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[every node/.style={font=\small}]
+  \fill[bg, rounded corners=8pt] (-7,-8.5) rectangle (7,1.5);
+  \node[font=\bfseries\large, protein] at (0,1) {Four Levels of Protein Structure};
+
+  % ---- PRIMARY ----
+  \node[font=\bfseries, protein] at (-5, -0.3) {1. Primary};
+  % Beads on a string
+  \foreach \i/\c in {0/protein!60, 1/enzyme!60, 2/accent!60, 3/sugar!60, 4/product!60, 5/protein!60, 6/enzyme!60, 7/accent!60} {
+    \node[circle, fill=\c, minimum size=0.4cm, inner sep=0pt] (p\i) at ({-4+\i*0.55}, -1.2) {};
+  }
+  \foreach \i [evaluate=\i as \j using int(\i+1)] in {0,...,6} {
+    \draw[gray, line width=0.8pt] (p\i) -- (p\j);
+  }
+  \node[font=\scriptsize, gray, text width=3cm, align=center] at (-0.2, -1.9) {Linear sequence of\\amino acids (like letters\\spelling a word)};
+
+  % ---- SECONDARY ----
+  \node[font=\bfseries, protein] at (-5, -2.8) {2. Secondary};
+  % Alpha helix
+  \draw[protein, line width=2pt, decorate, decoration={coil, segment length=4mm, amplitude=3mm}] (-3.5,-3.6) -- (-1.5,-3.6);
+  \node[font=\scriptsize, protein] at (-2.5,-4.3) {$\alpha$-helix};
+  % Beta sheet
+  \draw[enzyme, line width=2pt, -{Stealth}] (0,-3.3) -- (2,-3.3);
+  \draw[enzyme, line width=2pt, {Stealth}-] (0,-3.8) -- (2,-3.8);
+  \draw[enzyme, line width=2pt, -{Stealth}] (0,-4.3) -- (2,-4.3);
+  \foreach \y in {-3.3,-3.8,-4.3} {
+    \foreach \x in {0.4, 0.8, 1.2, 1.6} {
+      \draw[enzyme!40, dashed, line width=0.5pt] (\x,\y-0.02) -- (\x,\y-0.48);
+    }
+  }
+  \node[font=\scriptsize, enzyme] at (1,-4.9) {$\beta$-sheet};
+  \node[font=\scriptsize, gray, text width=3cm, align=center] at (4, -3.8) {Local folding\\patterns held by\\hydrogen bonds};
+
+  % ---- TERTIARY ----
+  \node[font=\bfseries, protein] at (-5, -5.5) {3. Tertiary};
+  % Blob shape
+  \draw[accent, line width=2pt, fill=accent!10, rounded corners=10pt]
+    (-3,-6) to[out=30,in=150] (-0.5,-5.8)
+    to[out=-30,in=60] (0,-6.8)
+    to[out=240,in=-30] (-2,-7.2)
+    to[out=150,in=210] (-3,-6);
+  \draw[protein, line width=1.5pt, decorate, decoration={coil, segment length=3mm, amplitude=2mm}] (-2.5,-6.2) -- (-1.2,-6.2);
+  \draw[enzyme, line width=1.5pt, -{Stealth}] (-1,-6.6) -- (-0.2,-6.6);
+  \node[font=\scriptsize, gray, text width=3cm, align=center] at (3, -6.2) {Complete 3D fold\\of one polypeptide\\chain --- determines\\function!};
+
+  % ---- QUATERNARY ----
+  \node[font=\bfseries, protein] at (-5, -7.7) {4. Quaternary};
+  \draw[product, line width=1.5pt, fill=product!15, rounded corners=6pt]
+    (-3.2,-7.8) to[out=30,in=150] (-2,-7.8) to[out=-30,in=30] (-2,-8.3) to[out=210,in=-30] (-3.2,-8.3) to[out=150,in=210] cycle;
+  \draw[sugar, line width=1.5pt, fill=sugar!15, rounded corners=6pt]
+    (-1.5,-7.8) to[out=30,in=150] (-0.3,-7.8) to[out=-30,in=30] (-0.3,-8.3) to[out=210,in=-30] (-1.5,-8.3) to[out=150,in=210] cycle;
+  \node[font=\scriptsize, gray, text width=3.5cm, align=center] at (3, -8) {Multiple polypeptide\\chains assembled\\together (subunits)};
+
+\end{tikzpicture}
+\caption{The four levels of protein structure, from a simple chain (primary) to a multi-subunit complex (quaternary). Each level builds on the previous one.}
+\label{fig:proteinstructure}
+\end{figure}
+
+\subsection*{Key Takeaway}
+\begin{center}
+\fcolorbox{protein}{protein!5}{%
+\parbox{0.85\textwidth}{%
+\textbf{A protein is a chain of amino acids that folds into a specific 3D shape.} That shape is determined by the sequence of amino acids (the ``recipe''), and the shape determines what the protein does---whether it's carrying oxygen (hemoglobin), providing structure (collagen), or catalyzing chemical reactions (\textbf{enzymes}).
+}}
+\end{center}
+
+\newpage
+%% ============================================================
+%% PART II: ENZYMES
+%% ============================================================
+\part{What Are Enzymes?}
+
+\section{Enzymes Are Proteins That Speed Up Reactions}
+
+An \textbf{enzyme} is a special kind of protein whose job is to act as a \textbf{biological catalyst}---it speeds up a chemical reaction without being consumed in the process. Without enzymes, most biochemical reactions would take years; with enzymes, they happen in milliseconds.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[every node/.style={font=\small}]
+  \fill[bg, rounded corners=8pt] (-6,-3.5) rectangle (6,3.5);
+  \node[font=\bfseries\large, enzyme] at (0,3) {Enzymes Lower the Energy Barrier};
+
+  % Energy axis
+  \draw[-{Stealth}, line width=1.2pt] (-5,-2.5) -- (-5,2.5) node[above, font=\scriptsize] {Energy};
+  \draw[-{Stealth}, line width=1.2pt] (-5,-2.5) -- (5,-2.5) node[right, font=\scriptsize] {Reaction Progress};
+
+  % Without enzyme (high barrier)
+  \draw[accent, line width=2.5pt]
+    (-4,-1.5) to[out=30,in=180] (-1,1.8) to[out=0,in=150] (3,-2);
+  \node[accent, font=\scriptsize\bfseries] at (-0.5,2.2) {Without Enzyme};
+  \node[accent, font=\scriptsize] at (-0.5,1.6) {(HIGH energy barrier)};
+
+  % With enzyme (low barrier)
+  \draw[enzyme, line width=2.5pt]
+    (-4,-1.5) to[out=20,in=180] (-1,0) to[out=0,in=160] (3,-2);
+  \node[enzyme, font=\scriptsize\bfseries] at (1.5,0.6) {With Enzyme};
+  \node[enzyme, font=\scriptsize] at (1.5,0.1) {(LOW energy barrier)};
+
+  % Labels
+  \node[font=\scriptsize\bfseries, protein] at (-4,-1) {Substrates};
+  \node[font=\scriptsize\bfseries, product] at (3.5,-1.5) {Products};
+
+  % Double arrow for activation energy
+  \draw[{Stealth}-{Stealth}, gray, line width=1pt] (-2.8,-1.2) -- (-2.8,1.3);
+  \node[gray, font=\scriptsize, rotate=90] at (-3.3,0) {$E_a$ reduced!};
+
+\end{tikzpicture}
+\caption{An enzyme lowers the \textbf{activation energy} ($E_a$) of a reaction, making it happen much faster. The starting materials (substrates) and end materials (products) are the same---only the speed changes.}
+\label{fig:energybarrier}
+\end{figure}
+
+\section{The Lock-and-Key Model: How Enzymes Work}
+
+Each enzyme has a special pocket called the \textbf{active site} where the substrate fits. Think of it like a lock (enzyme) and key (substrate)---only the right substrate fits.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[every node/.style={font=\small}]
+  \fill[bg, rounded corners=8pt] (-7.5,-3) rectangle (7.5,3.5);
+  \node[font=\bfseries\large, enzyme] at (0,3) {Lock-and-Key \& Induced Fit};
+
+  % ---- Step 1: Enzyme + Substrate ----
+  % Enzyme (pac-man shape)
+  \draw[enzyme, line width=2pt, fill=enzyme!15]
+    (-6,-0.5) arc(210:150:2) -- (-4.5,0.5) -- (-4.5,-0.5) -- cycle;
+  \draw[enzyme, line width=2pt, fill=enzyme!15]
+    (-6,-0.5) arc(210:270:2) -- (-4.5,-1.5) -- (-4.5,-0.5);
+  \node[enzyme, font=\bfseries\scriptsize] at (-5.8,0.3) {Enzyme};
+  % Active site label
+  \draw[-{Stealth}, gray, line width=0.8pt] (-4.2,-0.5) -- (-4.6,-0.5);
+  \node[gray, font=\scriptsize] at (-3.3,-0.5) {Active Site};
+
+  % Substrate (matching shape)
+  \node[draw=substrate, fill=substrate!20, line width=1.5pt, minimum width=0.6cm, minimum height=1cm, rounded corners=2pt, font=\bfseries\scriptsize] (sub) at (-3.5,1.5) {S};
+  \draw[-{Stealth}, substrate, line width=1.5pt, dashed] (sub) -- (-4.3,0);
+
+  % Arrow to step 2
+  \draw[-{Stealth}, line width=2pt, gray] (-2.5,-0.5) -- (-1,-0.5);
+  \node[gray, font=\scriptsize] at (-1.75,0) {binds};
+
+  % ---- Step 2: Enzyme-Substrate Complex ----
+  \draw[enzyme, line width=2pt, fill=enzyme!15]
+    (0,-0.5) arc(210:150:2) -- (1.5,0.5) -- (1.5,-0.5) -- cycle;
+  \draw[enzyme, line width=2pt, fill=enzyme!15]
+    (0,-0.5) arc(210:270:2) -- (1.5,-1.5) -- (1.5,-0.5);
+  % Substrate inside
+  \node[draw=substrate, fill=substrate!30, line width=1.5pt, minimum width=0.5cm, minimum height=0.8cm, rounded corners=2pt, font=\bfseries\scriptsize] at (1.2,-0.5) {S};
+  \node[font=\scriptsize\bfseries] at (0.7,1.2) {E--S Complex};
+
+  % Arrow to step 3
+  \draw[-{Stealth}, line width=2pt, gray] (2.5,-0.5) -- (4,-0.5);
+  \node[gray, font=\scriptsize] at (3.25,0) {catalysis};
+
+  % ---- Step 3: Products released ----
+  \draw[enzyme, line width=2pt, fill=enzyme!15]
+    (5,-0.5) arc(210:150:2) -- (6.5,0.5) -- (6.5,-0.5) -- cycle;
+  \draw[enzyme, line width=2pt, fill=enzyme!15]
+    (5,-0.5) arc(210:270:2) -- (6.5,-1.5) -- (6.5,-0.5);
+  \node[enzyme, font=\bfseries\scriptsize] at (5.2,0.3) {Enzyme};
+  \node[font=\scriptsize] at (5.7,-2.3) {(unchanged!)};
+
+  % Products leaving
+  \node[draw=product, fill=product!20, line width=1pt, circle, minimum size=0.4cm, font=\tiny\bfseries] at (7,0.5) {P};
+  \node[draw=product, fill=product!20, line width=1pt, circle, minimum size=0.4cm, font=\tiny\bfseries] at (7.2,-1) {P};
+  \draw[-{Stealth}, product, line width=1pt] (6.6,-0.2) -- (6.9,0.3);
+  \draw[-{Stealth}, product, line width=1pt] (6.6,-0.8) -- (6.9,-0.9);
+
+\end{tikzpicture}
+\caption{The enzyme cycle: (1) Substrate binds to the active site. (2) The enzyme-substrate complex forms and the reaction occurs. (3) Products are released and the enzyme is recycled, ready for the next substrate.}
+\label{fig:lockandkey}
+\end{figure}
+
+\section{Enzyme Kinetics: The Numbers That Matter}
+
+When scientists measure how fast an enzyme works, they use three key numbers:
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[every node/.style={font=\small}]
+  \fill[bg, rounded corners=8pt] (-6.5,-5.5) rectangle (7,4);
+  \node[font=\bfseries\large, enzyme] at (0,3.5) {Michaelis--Menten Kinetics};
+
+  % Axes
+  \draw[-{Stealth}, line width=1.2pt] (-5,-4) -- (-5,2.5) node[above, font=\small\bfseries] {Reaction Rate ($v$)};
+  \draw[-{Stealth}, line width=1.2pt] (-5,-4) -- (5.5,-4) node[right, font=\small\bfseries] {[Substrate]};
+
+  % Vmax line
+  \draw[accent, dashed, line width=1.5pt] (-5,1.8) -- (5.5,1.8);
+  \node[accent, font=\bfseries, left] at (-5,1.8) {$V_\mathrm{max}$};
+
+  % Vmax/2 line
+  \draw[gray, dashed, line width=0.8pt] (-5,0.4) -- (5.5,0.4);
+  \node[gray, font=\scriptsize, left] at (-5,0.4) {$\frac{V_\mathrm{max}}{2}$};
+
+  % MM curve
+  \draw[enzyme, line width=3pt] (-4.5,-3.8) to[out=75,in=190] (-1,0.4) to[out=10,in=195] (5,1.7);
+
+  % Km mark
+  \draw[sugar, dashed, line width=1.2pt] (-1,-4) -- (-1,0.4);
+  \node[sugar, font=\bfseries, below] at (-1,-4) {$K_m$};
+  \filldraw[sugar] (-1,0.4) circle (3pt);
+
+  % Annotations
+  \node[draw=protein, fill=white, rounded corners=4pt, text width=4.5cm, font=\scriptsize, align=left] at (3.5,-1) {
+    \textbf{\textcolor{accent}{$V_\mathrm{max}$}} = Maximum speed\\[2pt]
+    \textbf{\textcolor{sugar}{$K_m$}} = Substrate concentration\\
+    at half-max speed\\
+    (lower $K_m$ = tighter binding)\\[2pt]
+    \textbf{\textcolor{enzyme}{$k_\mathrm{cat}$}} = Turnover number\\
+    = $V_\mathrm{max}$ / [Enzyme]\\
+    (reactions per second\\per enzyme molecule)
+  };
+
+  % Ki annotation
+  \node[draw=product, fill=product!5, rounded corners=4pt, text width=4.5cm, font=\scriptsize, align=left] at (3.5,-3.5) {
+    \textbf{\textcolor{product}{$K_i$}} = Inhibition constant\\
+    How tightly an \textbf{inhibitor}\\
+    binds to the enzyme\\
+    (lower $K_i$ = stronger inhibitor)
+  };
+
+\end{tikzpicture}
+\caption{The Michaelis--Menten curve shows how reaction rate depends on substrate concentration. The three key kinetic parameters are $V_\mathrm{max}$, $K_m$, and $k_\mathrm{cat}$. Inhibitors are characterized by $K_i$.}
+\label{fig:mmkinetics}
+\end{figure}
+
+\subsection{What Do These Numbers Mean in Plain English?}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  card/.style={draw=#1, fill=#1!8, rounded corners=6pt, line width=1.5pt, text width=5cm, minimum height=2.5cm, align=left, font=\small},
+  every node/.style={font=\small}
+]
+  \fill[bg, rounded corners=8pt] (-7,-5.5) rectangle (7,2);
+
+  % kcat card
+  \node[card=enzyme] (kcat) at (-3.5,0) {
+    \textbf{\large\textcolor{enzyme}{$k_\mathrm{cat}$} --- Speed}\\[4pt]
+    \textit{``How fast is this enzyme?''}\\[3pt]
+    Units: reactions/second\\[3pt]
+    \textbf{Analogy:} A factory machine that makes 1000 widgets per second has $k_\mathrm{cat} = 1000\;\mathrm{s}^{-1}$
+  };
+
+  % Km card
+  \node[card=substrate] (km) at (3.5,0) {
+    \textbf{\large\textcolor{substrate}{$K_m$} --- Appetite}\\[4pt]
+    \textit{``How much substrate does it need to work at half speed?''}\\[3pt]
+    Units: moles/liter (M)\\[3pt]
+    \textbf{Low $K_m$} = enzyme is efficient even with little substrate
+  };
+
+  % Ki card
+  \node[card=product] (ki) at (0,-3.5) {
+    \textbf{\large\textcolor{product}{$K_i$} --- Vulnerability}\\[4pt]
+    \textit{``How easily is this enzyme shut down by an inhibitor?''}\\[3pt]
+    Units: moles/liter (M)\\[3pt]
+    \textbf{Low $K_i$} = the inhibitor is very potent (important for drug design)
+  };
+
+\end{tikzpicture}
+\caption{Plain-English explanations of the three kinetic parameters. $k_\mathrm{cat}$ measures speed, $K_m$ measures how much substrate the enzyme needs, and $K_i$ measures how susceptible the enzyme is to inhibitors.}
+\label{fig:kineticexplain}
+\end{figure}
+
+\subsection*{The Michaelis--Menten Equation}
+
+All three parameters are related by this equation:
+\begin{equation}
+\boxed{v = \frac{V_\mathrm{max} \cdot [\mathrm{S}]}{K_m + [\mathrm{S}]} = \frac{k_\mathrm{cat} \cdot [\mathrm{E}]_\mathrm{total} \cdot [\mathrm{S}]}{K_m + [\mathrm{S}]}}
+\label{eq:mm}
+\end{equation}
+where $v$ is the reaction rate, $[\mathrm{S}]$ is the substrate concentration, and $[\mathrm{E}]_\mathrm{total}$ is the total enzyme concentration.
+
+\newpage
+%% ============================================================
+%% PART III: HOW PROTEINS AND ENZYMES CONNECT
+%% ============================================================
+\part{How Proteins and Enzymes Connect}
+
+\section{The Big Picture: Proteins vs.\ Enzymes}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[every node/.style={font=\small}]
+  \fill[bg, rounded corners=8pt] (-7,-5) rectangle (7,3.5);
+  \node[font=\bfseries\large, protein] at (0,3) {The Protein--Enzyme Relationship};
+
+  % Big circle for proteins
+  \draw[protein, line width=2.5pt, fill=protein!8] (0,-1) ellipse (5.5 and 3.5);
+  \node[protein, font=\Large\bfseries] at (-2.5,2) {ALL PROTEINS};
+
+  % Smaller circle for enzymes
+  \draw[enzyme, line width=2.5pt, fill=enzyme!12] (1.5,-1.2) ellipse (3 and 2.2);
+  \node[enzyme, font=\Large\bfseries] at (1.5,0.3) {ENZYMES};
+  \node[enzyme, font=\scriptsize] at (1.5,-0.3) {(catalytic proteins)};
+
+  % Non-enzyme proteins (outside enzyme circle)
+  \node[font=\scriptsize, protein] at (-4,0.5) {Collagen};
+  \node[font=\scriptsize, protein] at (-4,-0.2) {(structure)};
+  \node[font=\scriptsize, protein] at (-4.3,-1.5) {Hemoglobin};
+  \node[font=\scriptsize, protein] at (-4.3,-2.2) {(oxygen transport)};
+  \node[font=\scriptsize, protein] at (-2,-3.5) {Antibodies};
+  \node[font=\scriptsize, protein] at (-2,-4.1) {(immune defense)};
+  \node[font=\scriptsize, protein] at (-4.5,-3.5) {Insulin};
+  \node[font=\scriptsize, protein] at (-4.5,-4.1) {(signaling)};
+
+  % Enzyme examples (inside enzyme circle)
+  \node[font=\scriptsize, enzyme!80!black] at (0.5,-1.5) {Amylase};
+  \node[font=\scriptsize, enzyme!80!black] at (2.5,-1.2) {Lipase};
+  \node[font=\scriptsize, enzyme!80!black] at (3.5,-2) {Kinase};
+  \node[font=\scriptsize, enzyme!80!black] at (1,-2.5) {Dehydrogenase};
+
+\end{tikzpicture}
+\caption{All enzymes are proteins, but not all proteins are enzymes. Enzymes are the subset of proteins that catalyze (speed up) chemical reactions. Other proteins have structural, transport, signaling, or immune roles.}
+\label{fig:venn}
+\end{figure}
+
+\section{From Gene to Working Enzyme}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  block/.style={draw=#1, fill=#1!12, rounded corners=8pt, line width=1.5pt, minimum width=2.8cm, minimum height=1.2cm, align=center, font=\small\bfseries},
+  arr/.style={-{Stealth[length=4mm]}, line width=2pt, gray},
+  every node/.style={font=\small}
+]
+  \fill[bg, rounded corners=8pt] (-7.5,-2) rectangle (7.5,2.5);
+  \node[font=\bfseries\large, protein] at (0,2) {The Central Dogma $+$ Folding};
+
+  % DNA
+  \node[block=gray] (dna) at (-5.5,0) {DNA\\(Gene)};
+  % mRNA
+  \node[block=protein] (rna) at (-2,0) {mRNA\\(Message)};
+  % Polypeptide
+  \node[block=substrate] (poly) at (1.5,0) {Polypeptide\\(Chain)};
+  % Folded enzyme
+  \node[block=enzyme] (enz) at (5.5,0) {Folded\\Enzyme};
+
+  % Arrows
+  \draw[arr] (dna) -- (rna) node[midway, above, font=\scriptsize\itshape, gray] {transcription};
+  \draw[arr] (rna) -- (poly) node[midway, above, font=\scriptsize\itshape, gray] {translation};
+  \draw[arr] (poly) -- (enz) node[midway, above, font=\scriptsize\itshape, gray] {folding};
+
+  % Annotation
+  \node[font=\scriptsize, gray, text width=4cm, align=center] at (0,-1.5) {The amino acid \textbf{sequence} (primary structure)\\determines the \textbf{3D fold} (tertiary structure),\\which creates the \textbf{active site}};
+
+\end{tikzpicture}
+\caption{The path from gene to enzyme: DNA is transcribed to mRNA, mRNA is translated into a polypeptide chain of amino acids, and the chain folds into a 3D structure with an active site. Only when properly folded can it function as an enzyme.}
+\label{fig:centraldogma}
+\end{figure}
+
+\section{What Makes a Protein an Enzyme?}
+
+The key difference is the \textbf{active site}---a precisely shaped pocket where catalysis happens.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[every node/.style={font=\small}]
+  \fill[bg, rounded corners=8pt] (-7,-4.5) rectangle (7,2.5);
+  \node[font=\bfseries\large, enzyme] at (0,2) {Anatomy of an Active Site};
+
+  % Enzyme body
+  \draw[enzyme!50, line width=2pt, fill=enzyme!8]
+    (-3,-1) to[out=60,in=180] (0,1.2) to[out=0,in=120] (3,-1)
+    to[out=-60,in=0] (0,-3.5) to[out=180,in=-120] cycle;
+
+  % Active site pocket
+  \draw[accent, line width=2pt, fill=accent!10]
+    (-0.8,0.2) to[out=-90,in=180] (0,-1.5)
+    to[out=0,in=-90] (0.8,0.2);
+
+  % Catalytic residues
+  \filldraw[red!70] (-0.5,-0.5) circle (4pt);
+  \node[red!70, font=\scriptsize\bfseries, left] at (-0.7,-0.5) {Asp};
+  \filldraw[red!70] (0.5,-0.5) circle (4pt);
+  \node[red!70, font=\scriptsize\bfseries, right] at (0.7,-0.5) {His};
+  \filldraw[red!70] (0,-1.2) circle (4pt);
+  \node[red!70, font=\scriptsize\bfseries, below] at (0,-1.35) {Ser};
+
+  % Substrate
+  \node[draw=substrate, fill=substrate!25, line width=1.5pt, rounded corners=3pt, minimum width=0.8cm, minimum height=0.6cm, font=\bfseries\scriptsize] (sub) at (0,1.8) {Substrate};
+  \draw[-{Stealth}, substrate, line width=1.5pt, dashed] (sub) -- (0,0.4);
+
+  % Labels
+  \node[enzyme, font=\bfseries] at (-3.5,1) {Enzyme};
+  \node[enzyme, font=\bfseries] at (-3.5,0.5) {Body};
+
+  \draw[{Stealth}-, gray, line width=0.8pt] (-1.2,-0.2) -- (-2.5,-0.2);
+  \node[gray, font=\scriptsize, text width=2cm, align=right] at (-4,-0.2) {Active site\\pocket};
+
+  \draw[{Stealth}-, red!70, line width=0.8pt] (0.3,-1.5) -- (2,-2.5);
+  \node[red!70, font=\scriptsize, text width=2.5cm, align=left] at (3.5,-2.5) {Catalytic residues\\(specific amino acids\\that do the chemistry)};
+
+  % Annotation
+  \node[draw=gray!50, fill=white, rounded corners=3pt, font=\scriptsize, text width=4.5cm, align=center] at (4,0.5) {The active site is formed by\\amino acids that may be far\\apart in sequence but close\\together in the 3D fold};
+
+\end{tikzpicture}
+\caption{The active site is a pocket in the enzyme's 3D structure. It contains specific amino acids (catalytic residues) that directly participate in the chemical reaction.}
+\label{fig:activesite}
+\end{figure}
+
+\newpage
+%% ============================================================
+%% PART IV: SUGAR CHEMISTRY
+%% ============================================================
+\part{Sugars, Mannitol, and the Enzymes That Process Them}
+
+\section{What Are Sugars?}
+
+Sugars (carbohydrates) are molecules made of carbon (C), hydrogen (H), and oxygen (O). The simplest sugars are \textbf{monosaccharides}---single sugar units with ring structures.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[every node/.style={font=\small}]
+  \fill[bg, rounded corners=8pt] (-7.5,-5) rectangle (7.5,2);
+  \node[font=\bfseries\large, sugar] at (0,1.5) {Key Monosaccharides (Simplified Haworth Projections)};
+
+  % ---- GLUCOSE ----
+  \node[font=\bfseries, sugar] at (-5,-0.2) {Glucose};
+  \node[font=\scriptsize] at (-5,-0.7) {(C$_6$H$_{12}$O$_6$)};
+  % Hexagon ring
+  \draw[sugar, line width=1.5pt] (-6.2,-2) -- (-5.5,-1.2) -- (-4.5,-1.2) -- (-3.8,-2) -- (-4.5,-2.8) -- (-5.5,-2.8) -- cycle;
+  \node[font=\tiny, sugar] at (-5,-2) {O};
+  % OH groups
+  \foreach \pos/\lab in {(-6.2,-2)/OH, (-5.5,-1.2)/OH, (-4.5,-1.2)/OH, (-3.8,-2)/CH$_2$OH} {
+    \node[font=\tiny] at ([yshift=-8pt]\pos) {\lab};
+  }
+  \node[font=\scriptsize, gray] at (-5,-3.5) {6-membered ring};
+  \node[font=\scriptsize, gray] at (-5,-4) {(pyranose)};
+
+  % ---- FRUCTOSE ----
+  \node[font=\bfseries, sugar] at (0,-0.2) {Fructose};
+  \node[font=\scriptsize] at (0,-0.7) {(C$_6$H$_{12}$O$_6$)};
+  % Pentagon ring
+  \draw[sugar, line width=1.5pt] (-1.3,-2) -- (-0.5,-1.3) -- (0.5,-1.3) -- (1.3,-2) -- (0,-2.8) -- cycle;
+  \node[font=\tiny, sugar] at (0,-1.8) {O};
+  \foreach \pos/\lab in {(-1.3,-2)/OH, (1.3,-2)/CH$_2$OH, (0,-2.8)/OH} {
+    \node[font=\tiny] at ([yshift=-8pt]\pos) {\lab};
+  }
+  \node[font=\scriptsize, gray] at (0,-3.5) {5-membered ring};
+  \node[font=\scriptsize, gray] at (0,-4) {(furanose)};
+
+  % ---- MANNOSE ----
+  \node[font=\bfseries, sugar] at (5,-0.2) {Mannose};
+  \node[font=\scriptsize] at (5,-0.7) {(C$_6$H$_{12}$O$_6$)};
+  % Hexagon ring
+  \draw[sugar, line width=1.5pt] (3.8,-2) -- (4.5,-1.2) -- (5.5,-1.2) -- (6.2,-2) -- (5.5,-2.8) -- (4.5,-2.8) -- cycle;
+  \node[font=\tiny, sugar] at (5,-2) {O};
+  \foreach \pos/\lab in {(3.8,-2)/OH, (4.5,-1.2)/OH, (5.5,-1.2)/OH, (6.2,-2)/CH$_2$OH} {
+    \node[font=\tiny] at ([yshift=-8pt]\pos) {\lab};
+  }
+  \node[font=\scriptsize, gray] at (5,-3.5) {Epimer of glucose};
+  \node[font=\scriptsize, gray] at (5,-4) {(C-2 OH flipped)};
+
+  \node[font=\scriptsize, gray!60, text width=14cm, align=center] at (0,-4.7) {Same formula (C$_6$H$_{12}$O$_6$) but different arrangements of OH groups = different sugars with different properties!};
+
+\end{tikzpicture}
+\caption{Three important monosaccharides. Glucose, fructose, and mannose all have the same chemical formula but different structures. These differences matter enormously for the enzymes that process them.}
+\label{fig:sugars}
+\end{figure}
+
+\section{What Is Mannitol?}
+
+\textbf{Mannitol} is a \textbf{sugar alcohol}---it looks like mannose but with the ring opened and the carbonyl group (C=O) reduced to a hydroxyl (--OH). This gives mannitol an open-chain, linear structure.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[every node/.style={font=\small}]
+  \fill[bg, rounded corners=8pt] (-7.5,-4.5) rectangle (7.5,3.5);
+  \node[font=\bfseries\large, sugar] at (0,3) {From Mannose to Mannitol};
+
+  % ---- MANNOSE (ring) ----
+  \node[font=\bfseries, sugar] at (-4.5,2) {Mannose (sugar)};
+  \draw[sugar, line width=1.5pt] (-5.8,0.5) -- (-5.1,1.3) -- (-4.1,1.3) -- (-3.4,0.5) -- (-4.1,-0.3) -- (-5.1,-0.3) -- cycle;
+  \node[font=\tiny, sugar] at (-4.6,0.5) {O};
+  \node[font=\scriptsize] at (-4.5,-1) {Has C=O group};
+
+  % Arrow
+  \draw[-{Stealth}, line width=2pt, enzyme] (-2.3,0.5) -- (-0.3,0.5);
+  \node[enzyme, font=\scriptsize\bfseries, above] at (-1.3,0.8) {Reduction};
+  \node[enzyme, font=\scriptsize, below] at (-1.3,0.2) {(add 2H)};
+
+  % ---- MANNITOL (open chain) ----
+  \node[font=\bfseries, sugar] at (3.5,2) {Mannitol (sugar alcohol)};
+  % Open chain
+  \draw[sugar, line width=2pt] (1.5,1.3) -- (2.2,0.8) -- (2.9,1.3) -- (3.6,0.8) -- (4.3,1.3) -- (5,0.8);
+  % OH groups hanging down
+  \foreach \x/\lab in {1.5/HO, 2.2/OH, 2.9/HO, 3.6/OH, 4.3/HO, 5/OH} {
+    \draw[gray, line width=0.8pt] (\x,{ifthenelse(\lab=="HO",1.3,0.8)}) -- (\x,{ifthenelse(\lab=="HO",1.3,0.8)-0.6});
+    \node[font=\tiny] at (\x,{ifthenelse(\lab=="HO",1.3,0.8)-0.8}) {\lab};
+  }
+  \node[font=\scriptsize] at (3.5,-0.5) {All C=O reduced to C--OH};
+  \node[font=\scriptsize] at (3.5,-1) {Chemical formula: C$_6$H$_{14}$O$_6$};
+
+  % Properties box
+  \node[draw=sugar, fill=sugar!5, rounded corners=6pt, line width=1pt, text width=12cm, align=left, font=\scriptsize] at (0,-2.5) {
+    \textbf{Mannitol properties:}
+    $\bullet$ Naturally found in fungi, algae, plants, and bacteria
+    $\bullet$ Used as a sweetener, osmotic diuretic (medicine), and excipient in drug formulations
+    $\bullet$ Important in osmoregulation and stress response in microorganisms
+    $\bullet$ Key metabolite in the mannitol cycle (fungi) connecting to central carbon metabolism
+  };
+
+  % Additional note
+  \node[draw=enzyme!60, fill=enzyme!5, rounded corners=4pt, font=\scriptsize, text width=12cm, align=center] at (0,-4) {
+    \textbf{Key point:} The conversion between mannose/fructose and mannitol is catalyzed by \textbf{enzymes}!\\
+    This is where proteins, enzymes, and sugar chemistry all come together.
+  };
+
+\end{tikzpicture}
+\caption{Mannitol is the sugar alcohol form of mannose---the ring is opened and the carbonyl is reduced to a hydroxyl. This conversion requires specific enzymes.}
+\label{fig:mannitol}
+\end{figure}
+
+\section{The Enzymes of Mannitol Metabolism}
+
+Several enzymes work together to interconvert mannitol, fructose, and mannose. These enzymes are the bridge between protein biochemistry and sugar chemistry.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  mol/.style={draw=#1, fill=#1!15, rounded corners=8pt, line width=1.5pt, minimum width=2.8cm, minimum height=1.2cm, align=center, font=\small\bfseries},
+  enz/.style={draw=enzyme!80, fill=enzyme!5, rounded corners=4pt, font=\scriptsize\bfseries, text=enzyme!80!black, minimum width=2cm, align=center},
+  cofact/.style={font=\tiny, cofactor},
+  arr/.style={-{Stealth[length=3mm]}, line width=1.5pt},
+  every node/.style={font=\small}
+]
+  \fill[bg, rounded corners=8pt] (-7.5,-7.5) rectangle (7.5,3.5);
+  \node[font=\bfseries\large, enzyme] at (0,3) {Mannitol Metabolism Pathway};
+
+  % ---- Row 1: Phosphorylated pathway ----
+  \node[mol=protein] (f6p) at (-4.5,1.2) {Fructose-6-P};
+  \node[mol=sugar] (m1p) at (1,1.2) {Mannitol-1-P};
+  \node[mol=sugar!80] (man) at (5.5,1.2) {Mannitol};
+
+  % F6P -> M1P
+  \draw[arr, protein] (f6p) -- (m1p);
+  \node[enz, above] at (-1.75,1.6) {Mannitol-1-P\\Dehydrogenase};
+  \node[enz, above] at (-1.75,2.5) {(M1PDH)};
+  \node[cofact] at (-1.75,0.8) {NADH $\to$ NAD$^+$};
+
+  % M1P -> Mannitol
+  \draw[arr, sugar] (m1p) -- (man);
+  \node[enz, above] at (3.25,1.6) {Mannitol-1-P\\Phosphatase};
+  \node[enz, above] at (3.25,2.5) {(MPP)};
+  \node[cofact] at (3.25,0.8) {$-$Pi};
+
+  % ---- Row 2: Direct pathway ----
+  \node[mol=substrate] (fru) at (-4.5,-2.5) {Fructose};
+  \node[mol=sugar!80] (man2) at (5.5,-2.5) {Mannitol};
+
+  % Fructose -> Mannitol
+  \draw[arr, substrate!80] (fru) -- (man2);
+  \node[enz] at (0.5,-2) {Mannitol Dehydrogenase};
+  \node[enz] at (0.5,-1.3) {(MDH, EC 1.1.1.67)};
+  \node[cofact] at (0.5,-3) {NAD$^+$ $\leftrightarrow$ NADH};
+
+  % Vertical connections
+  \draw[arr, gray, dashed] (f6p) -- (fru);
+  \node[gray, font=\tiny, right] at (-4,-0.7) {Phosphatase / Hexokinase};
+
+  \draw[arr, gray, dashed] (man) -- (man2);
+
+  % ---- Row 3: Hexokinase ----
+  \node[mol=accent] (gluc) at (-4.5,-5.5) {Glucose};
+  \draw[arr, gray] (gluc) -- (fru);
+  \node[gray, font=\tiny, right] at (-4,-4) {Isomerase};
+
+  % Annotation: kinetic parameters
+  \node[draw=accent, fill=accent!5, rounded corners=6pt, line width=1pt, text width=6cm, align=left, font=\scriptsize] at (3,-5.5) {
+    \textbf{Why kinetic parameters matter here:}\\[3pt]
+    $\bullet$ $k_\mathrm{cat}$ of MDH tells us how fast\\
+    \hspace{6pt}mannitol is produced/consumed\\
+    $\bullet$ $K_m$ tells us the enzyme's affinity\\
+    \hspace{6pt}for fructose vs.\ mannitol\\
+    $\bullet$ $K_i$ tells us how inhibitors\\
+    \hspace{6pt}(drugs, metabolites) block the enzyme\\[3pt]
+    \textbf{Predicting these with ML = designing\\better enzymes and pathways!}
+  };
+
+  % EC numbers
+  \node[gray, font=\tiny] at (-1.75,0.3) {EC 1.1.1.17};
+
+\end{tikzpicture}
+\caption{The mannitol metabolism pathway showing key enzymes. The phosphorylated pathway (top) operates in fungi and bacteria; the direct pathway (middle) uses mannitol dehydrogenase (MDH). Glucose connects through glycolysis.}
+\label{fig:mannitolpathway}
+\end{figure}
+
+\subsection{Mannitol Dehydrogenase (MDH) in Detail}
+
+Mannitol dehydrogenase is an excellent example of how proteins, enzymes, and sugar chemistry connect:
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[every node/.style={font=\small}]
+  \fill[bg, rounded corners=8pt] (-7.5,-5) rectangle (7.5,3);
+  \node[font=\bfseries\large, enzyme] at (0,2.5) {Mannitol Dehydrogenase --- How It Works};
+
+  % Step labels
+  \node[font=\bfseries, gray] at (-5.5,1.5) {Step 1};
+  \node[font=\bfseries, gray] at (-0.5,1.5) {Step 2};
+  \node[font=\bfseries, gray] at (4.5,1.5) {Step 3};
+
+  % Step 1: NAD+ binds first
+  \draw[enzyme!50, line width=1.5pt, fill=enzyme!8, rounded corners=8pt]
+    (-7,-0.5) rectangle (-4,1);
+  \node[font=\scriptsize\bfseries, enzyme] at (-5.5,0.7) {MDH};
+  \node[draw=cofactor, fill=cofactor!15, font=\tiny\bfseries, rounded corners=3pt] (nad) at (-5.5,0) {NAD$^+$};
+  \node[font=\tiny, gray] at (-5.5,-0.6) {Cofactor binds first};
+  \draw[-{Stealth}, cofactor, line width=1pt] (-5.5,1.6) -- (nad);
+
+  % Step 2: Mannitol binds
+  \draw[enzyme!50, line width=1.5pt, fill=enzyme!8, rounded corners=8pt]
+    (-2,-0.5) rectangle (1,1);
+  \node[font=\scriptsize\bfseries, enzyme] at (-0.5,0.7) {MDH};
+  \node[draw=cofactor, fill=cofactor!15, font=\tiny\bfseries, rounded corners=3pt] at (-1,0) {NAD$^+$};
+  \node[draw=sugar, fill=sugar!15, font=\tiny\bfseries, rounded corners=3pt] (mnt) at (0,0) {Mannitol};
+  \draw[-{Stealth}, sugar, line width=1pt] (0,1.6) -- (mnt);
+  \node[font=\tiny, gray] at (-0.5,-0.6) {Substrate binds second};
+
+  % Arrow
+  \draw[-{Stealth}, line width=2pt, accent] (1.5,0.3) -- (2.8,0.3);
+  \node[accent, font=\tiny\bfseries, above] at (2.1,0.5) {Hydride};
+  \node[accent, font=\tiny\bfseries, below] at (2.1,0.1) {transfer};
+
+  % Step 3: Products released
+  \draw[enzyme!50, line width=1.5pt, fill=enzyme!8, rounded corners=8pt]
+    (3,0.5) rectangle (6,1);
+  \node[font=\scriptsize\bfseries, enzyme] at (4.5,0.7) {MDH (free)};
+  \node[draw=cofactor, fill=cofactor!15, font=\tiny\bfseries, rounded corners=3pt] (nadh) at (3.5,-0.2) {NADH};
+  \node[draw=substrate, fill=substrate!15, font=\tiny\bfseries, rounded corners=3pt] (fruct) at (5.5,-0.2) {Fructose};
+  \draw[-{Stealth}, cofactor, line width=1pt] (nadh) -- (3.5,-1);
+  \draw[-{Stealth}, substrate, line width=1pt] (fruct) -- (5.5,-1);
+  \node[font=\tiny, gray] at (4.5,-0.8) {Products released};
+
+  % Ordered mechanism annotation
+  \node[draw=accent, fill=accent!5, rounded corners=6pt, line width=1pt, text width=14cm, align=left, font=\scriptsize] at (0,-2) {
+    \textbf{Ordered bi-bi mechanism:} NAD$^+$ \textbf{must bind first}, then mannitol enters. The enzyme removes a hydride (H$^-$) from mannitol's C-2 hydroxyl and transfers it to NAD$^+$, converting mannitol to fructose and NAD$^+$ to NADH. Then mannitol (now fructose) leaves first, followed by NADH.
+  };
+
+  % Kinetics box
+  \node[draw=protein, fill=protein!5, rounded corners=6pt, line width=1pt, text width=14cm, align=left, font=\scriptsize] at (0,-3.7) {
+    \textbf{Kinetic properties (Pseudomonas fluorescens MDH):}
+    $k_\mathrm{cat} \approx 340\;\mathrm{s}^{-1}$ (mannitol oxidation) \hspace{1cm}
+    $K_m \approx 16\;\mathrm{mM}$ (for mannitol) \hspace{1cm}
+    $K_m \approx 0.1\;\mathrm{mM}$ (for NAD$^+$)\\
+    \textit{Key catalytic residues:} Asp, His, Ser triad $+$ Asn-191, Asn-300 stabilize the transition state
+  };
+
+  % Connection annotation
+  \node[draw=sugar, fill=sugar!5, rounded corners=6pt, line width=1pt, text width=14cm, align=center, font=\scriptsize] at (0,-4.7) {
+    This is the connection: \textbf{amino acids} (Asp, His, Ser, Asn) in the \textbf{protein} fold create the \textbf{active site} of the \textbf{enzyme} (MDH), which processes the \textbf{sugar alcohol} (mannitol) with measurable \textbf{kinetic parameters} ($k_\mathrm{cat}$, $K_m$, $K_i$)
+  };
+
+\end{tikzpicture}
+\caption{The step-by-step mechanism of mannitol dehydrogenase (MDH). This enzyme follows an ordered mechanism where the cofactor NAD$^+$ binds before the substrate mannitol.}
+\label{fig:mdhmechanism}
+\end{figure}
+
+\newpage
+%% ============================================================
+%% PART V: THE COMPLETE CONNECTION
+%% ============================================================
+\part{Putting It All Together}
+
+\section{The Grand Connection Map}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  bigbox/.style={draw=#1, fill=#1!10, rounded corners=10pt, line width=2pt, minimum width=4cm, minimum height=1.8cm, align=center, font=\bfseries},
+  conn/.style={-{Stealth[length=4mm]}, line width=2pt},
+  lbl/.style={font=\scriptsize, fill=white, inner sep=2pt, rounded corners=2pt},
+  every node/.style={font=\small}
+]
+
+  % Level 1: Amino Acids
+  \node[bigbox=gray] (aa) at (0,8) {20 Amino Acids\\{\scriptsize\normalfont (building blocks)}};
+
+  % Level 2: Proteins
+  \node[bigbox=protein] (prot) at (0,5) {Proteins\\{\scriptsize\normalfont (folded chains of amino acids)}};
+
+  % Level 3: Enzymes (subset)
+  \node[bigbox=enzyme] (enz) at (-4,2) {Enzymes\\{\scriptsize\normalfont (catalytic proteins)}};
+
+  % Level 3: Other proteins
+  \node[bigbox=gray!60] (other) at (4,2) {Other Proteins\\{\scriptsize\normalfont (structural, transport, etc.)}};
+
+  % Level 4: Enzyme Kinetics
+  \node[bigbox=accent] (kin) at (-4,-1.5) {Kinetic Parameters\\{\scriptsize\normalfont $k_\mathrm{cat}$, $K_m$, $K_i$}};
+
+  % Level 4: Specific enzymes
+  \node[bigbox=enzyme!80] (mdh) at (4,-1.5) {MDH, M1PDH\\{\scriptsize\normalfont (mannitol-processing enzymes)}};
+
+  % Level 5: Sugar Chemistry
+  \node[bigbox=sugar] (sugar) at (0,-4.5) {Mannitol \& Sugar Chemistry\\{\scriptsize\normalfont (fructose $\leftrightarrow$ mannitol $\leftrightarrow$ mannose-6-P)}};
+
+  % Level 6: ML/DL
+  \node[bigbox=product] (ml) at (0,-7.5) {ML/DL Prediction\\{\scriptsize\normalfont (predict $k_\mathrm{cat}$, $K_m$, $K_i$ from sequence)}};
+
+  % Connections
+  \draw[conn, gray] (aa) -- (prot) node[lbl, midway, right] {link via peptide bonds};
+  \draw[conn, protein] (prot) -- (enz) node[lbl, midway, above left=-2pt] {fold into active site};
+  \draw[conn, gray!60] (prot) -- (other) node[lbl, midway, above right=-2pt] {fold for other roles};
+  \draw[conn, enzyme] (enz) -- (kin) node[lbl, midway, left] {measured by};
+  \draw[conn, enzyme] (enz) -- (mdh) node[lbl, midway, above] {examples include};
+  \draw[conn, accent] (kin) -- (sugar) node[lbl, midway, left] {describe rates of};
+  \draw[conn, enzyme!80] (mdh) -- (sugar) node[lbl, midway, right] {catalyze reactions in};
+  \draw[conn, sugar] (sugar) -- (ml) node[lbl, midway, right] {parameters predicted by};
+  \draw[conn, accent, dashed] (kin) to[out=-90,in=180] (ml);
+
+\end{tikzpicture}
+\caption{The complete connection: Amino acids $\to$ Proteins $\to$ Enzymes $\to$ Kinetic parameters $\to$ Sugar chemistry $\to$ ML prediction. Every level builds on the previous one.}
+\label{fig:grandconnection}
+\end{figure}
+
+\section{How ML/DL Connects to All of This}
+
+The ML/DL models described in the companion research document take the \textbf{amino acid sequence} of an enzyme (primary structure) and the \textbf{SMILES representation} of a substrate (like mannitol) as inputs, and predict the kinetic parameters ($k_\mathrm{cat}$, $K_m$, $K_i$) as outputs.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  inp/.style={draw=#1, fill=#1!12, rounded corners=6pt, line width=1.5pt, minimum width=3cm, minimum height=0.9cm, align=center, font=\small\bfseries},
+  arr/.style={-{Stealth[length=3mm]}, line width=1.5pt},
+  every node/.style={font=\small}
+]
+  \fill[bg, rounded corners=8pt] (-7.5,-4) rectangle (7.5,3.5);
+  \node[font=\bfseries\large, product] at (0,3) {ML/DL Prediction Pipeline};
+
+  % Inputs
+  \node[inp=protein] (seq) at (-4.5,1.5) {Enzyme Sequence\\{\scriptsize MKTLLF...}};
+  \node[inp=sugar] (sub) at (4.5,1.5) {Substrate SMILES\\{\scriptsize OC(CO)C(O)C(O)CO}};
+  \node[font=\scriptsize, gray] at (-4.5,0.6) {(from the protein)};
+  \node[font=\scriptsize, gray] at (4.5,0.6) {(mannitol)};
+
+  % Model box
+  \node[draw=product, fill=product!10, rounded corners=10pt, line width=2.5pt, minimum width=5cm, minimum height=1.5cm, font=\bfseries\large, text=product] (model) at (0,-0.5) {ML/DL Model};
+  \node[font=\scriptsize, product!80!black] at (0,-1.5) {(UniKP, CatPred, KcatNet, etc.)};
+
+  \draw[arr, protein] (seq) -- (model);
+  \draw[arr, sugar] (sub) -- (model);
+
+  % Outputs
+  \node[inp=enzyme] (kcat) at (-4,-3) {$k_\mathrm{cat} = 340\;\mathrm{s}^{-1}$};
+  \node[inp=substrate] (km) at (0,-3) {$K_m = 16\;\mathrm{mM}$};
+  \node[inp=accent] (ki) at (4,-3) {$K_i = ?\;\mu\mathrm{M}$};
+
+  \draw[arr, product] (model) -- (kcat);
+  \draw[arr, product] (model) -- (km);
+  \draw[arr, product] (model) -- (ki);
+
+\end{tikzpicture}
+\caption{The ML prediction pipeline: input the enzyme's amino acid sequence and the substrate's chemical structure (SMILES), and the model predicts kinetic parameters. This enables rapid screening without expensive lab experiments.}
+\label{fig:mlpipeline}
+\end{figure}
+
+\section{Summary: The Complete Story}
+
+\begin{enumerate}[leftmargin=2cm, label=\textbf{Step \arabic*:}, font=\bfseries]
+  \item \textbf{Amino acids} are the 20 building blocks of life. Each has a unique side chain (R group).
+
+  \item Amino acids link together via \textbf{peptide bonds} to form long chains called \textbf{polypeptides}.
+
+  \item Polypeptides fold into complex 3D shapes called \textbf{proteins}. The shape is determined by the amino acid sequence.
+
+  \item Some proteins have a special pocket called an \textbf{active site} --- these are \textbf{enzymes}. They catalyze chemical reactions by lowering the activation energy.
+
+  \item Enzyme performance is measured by \textbf{kinetic parameters}: $k_\mathrm{cat}$ (speed), $K_m$ (substrate affinity), and $K_i$ (inhibitor sensitivity).
+
+  \item \textbf{Sugars} (glucose, fructose, mannose) are processed by specific enzymes. \textbf{Mannitol} is a sugar alcohol derived from fructose/mannose, processed by enzymes like \textbf{mannitol dehydrogenase (MDH)}.
+
+  \item MDH's kinetic parameters ($k_\mathrm{cat} \approx 340\;\mathrm{s}^{-1}$, $K_m \approx 16\;\mathrm{mM}$) describe exactly how fast it converts mannitol to fructose and how tightly it binds its substrates.
+
+  \item \textbf{ML/DL models} can predict these kinetic parameters from the enzyme's amino acid sequence and the substrate's chemical structure --- connecting \textbf{protein science} to \textbf{sugar chemistry} through \textbf{artificial intelligence}.
+\end{enumerate}
+
+\vfill
+
+\begin{center}
+\fcolorbox{enzyme}{enzyme!5}{%
+\parbox{0.9\textwidth}{%
+\centering
+\textbf{\large The chain of knowledge:}\\[6pt]
+\large
+Amino Acids $\xrightarrow{\text{peptide bonds}}$ Proteins $\xrightarrow{\text{folding}}$ Enzymes $\xrightarrow{\text{catalysis}}$ Sugar Chemistry\\[6pt]
+\normalsize
+\textit{And ML/DL models learn to predict enzyme behavior from sequence alone.}
+}}
+\end{center}
+
+\end{document}
